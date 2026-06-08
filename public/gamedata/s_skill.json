@@ -1,0 +1,21 @@
+{
+  "_fields": [
+    "id",
+    "name",
+    "skill_type",
+    "param1",
+    "param2",
+    "param3",
+    "param4",
+    "desc",
+    "icon"
+  ],
+  "s_skill": [
+    [0, "无", 0, 0, 0, 0, 0, "无特殊效果", ""],
+    [4101, "灼烧预留", 1, 2, 3, 0, 0, "预留怪物灼烧效果", "skill_burn.png"],
+    [4102, "击退预留", 2, 1.2, 0, 0, 0, "预留怪物击退效果", "skill_push.png"],
+    [5001, "短翼跳跃", 10, 1.8, 0.75, 10, 4.2, "按空格或技能按钮短距离跳跃，跳跃期间免疫碰撞和火球", "/game-assets/optimized/ui/skill-wing-jump-256.png"],
+    [5002, "强化翼跃", 10, 2.3, 0.82, 7, 6.2, "跳跃高度和距离提升，冷却缩短", "/game-assets/optimized/ui/skill-wing-jump-256.png"],
+    [5003, "终极翼跃", 10, 2.8, 0.9, 5, 8.2, "长距离跳跃，5秒冷却，适合躲避Boss弹幕", "/game-assets/optimized/ui/skill-wing-jump-256.png"]
+  ]
+}

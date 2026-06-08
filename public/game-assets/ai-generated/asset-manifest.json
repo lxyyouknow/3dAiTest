@@ -1,0 +1,22 @@
+{
+  "source": {
+    "assetSheet": "/game-assets/ai-generated/source/asset-sheet-game-upgrade-2026-06-05.png"
+  },
+  "environment": {
+    "grassLowpolyTile": "/game-assets/ai-generated/environment/grass-lowpoly-tile.png",
+    "loadingScreenLowpolySurvival": "/game-assets/ai-generated/environment/loading-screen-lowpoly-survival-2026-06-07.png"
+  },
+  "characters": {
+    "heroBasicLowpoly": "/game-assets/ai-generated/characters/hero-basic-lowpoly.png"
+  },
+  "enemies": {
+    "monsterSmallTurquoise": "/game-assets/ai-generated/enemies/monster-small-turquoise.png",
+    "monsterStrongOrange": "/game-assets/ai-generated/enemies/monster-strong-orange.png",
+    "bossRedDemonCrown": "/game-assets/ai-generated/enemies/boss-red-demon-crown.png"
+  },
+  "equipment": {
+    "weaponGoldenSciFiRifle": "/game-assets/ai-generated/equipment/weapon-golden-sci-fi-rifle.png",
+    "armorBlueChestVest": "/game-assets/ai-generated/equipment/armor-blue-chest-vest.png",
+    "wingsGoldenFantasyPair": "/game-assets/ai-generated/equipment/wings-golden-fantasy-pair.png"
+  }
+}

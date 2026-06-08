@@ -1,0 +1,24 @@
+import { HGDataBase, HGTable } from "./HGDataBase";
+
+export class s_boss_item extends HGDataBase {
+  public get id(): number { return this.num(0); }
+  public get name(): string { return this.str(1); }
+  public get hp(): number { return this.num(2); }
+  public get atk(): number { return this.num(3); }
+  public get speed(): number { return this.num(4); }
+  public get radius(): number { return this.num(5); }
+  public get skill_id(): number { return this.num(6); }
+  public get attack_ids(): number[] {
+    return this.str(7)
+      .split("|")
+      .map((id) => Number(id))
+      .filter((id) => id > 0);
+  }
+  public get desc(): string { return this.str(8); }
+}
+
+export class s_boss extends HGTable<s_boss_item> {
+  constructor(rows: unknown[][]) {
+    super(rows, (row) => new s_boss_item(row), (item) => item.id);
+  }
+}
