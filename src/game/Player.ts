@@ -184,13 +184,6 @@ export class Player {
 
     this.animateBody(delta, isMoving);
     this.updateExternalAnimations(delta, isMoving);
-
-    const flat = new THREE.Vector2(this.group.position.x, this.group.position.z);
-    if (flat.length() > arenaRadius - 2) {
-      flat.setLength(arenaRadius - 2);
-      this.group.position.x = flat.x;
-      this.group.position.z = flat.y;
-    }
   }
 
   faceTarget(target: THREE.Vector3) {
@@ -272,13 +265,6 @@ export class Player {
     this.jumpOffset = Math.sin(progress * Math.PI) * this.jumpHeight;
     const dashSpeed = this.jumpDistance / this.jumpDuration;
     this.group.position.addScaledVector(this.jumpDirection, dashSpeed * delta);
-
-    const flat = new THREE.Vector2(this.group.position.x, this.group.position.z);
-    if (flat.length() > arenaRadius - 2) {
-      flat.setLength(arenaRadius - 2);
-      this.group.position.x = flat.x;
-      this.group.position.z = flat.y;
-    }
   }
 
   private buildMesh() {

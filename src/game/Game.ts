@@ -27,6 +27,13 @@ type MapObstacle = {
   radius: number;
 };
 
+type GroundBounds = {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+};
+
 type PreloadedModels = {
   tree?: THREE.Object3D;
   ground?: THREE.Object3D;
@@ -65,6 +72,7 @@ export class Game {
   private bossDeathEffects: BossDeathEffect[] = [];
   private orbs: ExperienceOrb[] = [];
   private mapObstacles: MapObstacle[] = [];
+  private groundBounds?: GroundBounds;
   private groundVisual?: THREE.Object3D;
   private grassDetailGroup?: THREE.Group;
   private environmentModels: PreloadedModels = {};
@@ -91,6 +99,8 @@ export class Game {
   private pauseButton?: HTMLButtonElement;
   private restartButton?: HTMLButtonElement;
   private bossAttackPool: BossAttackConfig[] = [];
+  private playerFallActive = false;
+  private playerFallTimer = 0;
 
   private hud = {
     hp: document.createElement("strong"),
@@ -260,13 +270,6 @@ export class Game {
 
     this.addGround();
 
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(GAMEPLAY_CONFIG.arenaRadius, 0.12, 8, 128),
-      new THREE.MeshBasicMaterial({ color: 0xecfccb })
-    );
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = 0.04;
-    this.scene.add(ring);
     if (this.hasEnvironmentModels()) {
       this.configureEnvironmentModels();
       this.addMapProps();
@@ -335,6 +338,8 @@ export class Game {
     this.bossAttackPool = this.createBossAttackPool();
     this.bossAttackTimer = this.getShortestBossAttackInterval() * 0.7;
     this.bossAttackWave = 0;
+    this.playerFallActive = false;
+    this.playerFallTimer = 0;
     this.hud.bossPanel.hidden = true;
     this.hud.bossHpBar.style.width = "0%";
     this.hud.skillButton.hidden = false;
@@ -400,27 +405,69 @@ export class Game {
     this.damageToastCooldown = Math.max(0, this.damageToastCooldown - delta);
     this.playerHitCooldown = Math.max(0, this.playerHitCooldown - delta);
     this.screenDamageFlash = Math.max(0, this.screenDamageFlash - delta * 3.6);
-    const attackTarget = this.findNearestEnemyInAttackRange();
-    this.player.update(delta, move, GAMEPLAY_CONFIG.arenaRadius, !attackTarget);
-    if (!this.player.isJumpInvincible()) {
-      this.resolveObstacleCollision(this.player.group.position, 0.72);
+    if (!this.playerFallActive) {
+      const attackTarget = this.findNearestEnemyInAttackRange();
+      this.player.update(delta, move, GAMEPLAY_CONFIG.arenaRadius, !attackTarget);
+      if (!this.player.isJumpInvincible()) {
+        this.resolveObstacleCollision(this.player.group.position, 0.72);
+      }
+      if (attackTarget) {
+        this.player.faceTarget(attackTarget.group.position);
+      }
+      if (this.isPlayerOutsideGroundBounds()) {
+        this.startPlayerFallDeath();
+      }
+      this.updatePlayerFallDeath(delta);
+      this.appearanceSystem.update(delta);
+      this.updateCamera(delta);
+
+      if (this.playerFallActive) {
+        this.updateHud();
+        this.updateDamageFlash();
+        return;
+      }
+
+      this.updateSpawning(delta);
+
+      this.updateEnemies(delta);
+      this.updateFiring(delta, attackTarget);
+      this.updateBullets(delta);
+      this.updateBossAttacks(delta);
+      this.updateBossFireballs(delta);
+      this.updateOrbs(delta);
+      this.updateHud();
+      this.updateDamageFlash();
+      return;
     }
-    if (attackTarget) {
-      this.player.faceTarget(attackTarget.group.position);
-    }
+
+    this.updatePlayerFallDeath(delta);
     this.appearanceSystem.update(delta);
     this.updateCamera(delta);
-
-    this.updateSpawning(delta);
-
-    this.updateEnemies(delta);
-    this.updateFiring(delta, attackTarget);
-    this.updateBullets(delta);
-    this.updateBossAttacks(delta);
-    this.updateBossFireballs(delta);
-    this.updateOrbs(delta);
     this.updateHud();
     this.updateDamageFlash();
+  }
+
+  private startPlayerFallDeath() {
+    if (this.playerFallActive || this.state !== "playing") {
+      return;
+    }
+    this.playerFallActive = true;
+    this.playerFallTimer = 0.78;
+    this.toast("掉出地图，正在坠落");
+  }
+
+  private updatePlayerFallDeath(delta: number) {
+    if (!this.playerFallActive) {
+      return;
+    }
+    this.playerFallTimer = Math.max(0, this.playerFallTimer - delta);
+    this.player.group.position.y -= delta * 11.5;
+    this.player.group.rotation.z += delta * 4.4;
+    this.player.group.rotation.x = THREE.MathUtils.lerp(this.player.group.rotation.x, -0.45, delta * 5);
+    if (this.playerFallTimer <= 0) {
+      this.player.hp = 0;
+      this.finish("lost");
+    }
   }
 
   private updateSpawning(delta: number) {
@@ -1486,6 +1533,7 @@ export class Game {
       ground.receiveShadow = !this.isMobilePerformanceMode();
       this.groundVisual = ground;
       this.scene.add(ground);
+      this.refreshGroundBounds(ground);
       return;
     }
 
@@ -1493,6 +1541,28 @@ export class Game {
     const ground = this.createGroundTileGroup(groundModel);
     this.groundVisual = ground;
     this.scene.add(ground);
+    this.refreshGroundBounds(ground);
+  }
+
+  private refreshGroundBounds(ground: THREE.Object3D) {
+    const box = new THREE.Box3().setFromObject(ground);
+    this.groundBounds = {
+      minX: box.min.x,
+      maxX: box.max.x,
+      minZ: box.min.z,
+      maxZ: box.max.z
+    };
+  }
+
+  private isPlayerOutsideGroundBounds() {
+    const bounds = this.groundBounds;
+    if (!bounds) {
+      const radius = Math.hypot(this.player.group.position.x, this.player.group.position.z);
+      return radius > GAMEPLAY_CONFIG.arenaRadius;
+    }
+    const margin = 0.36;
+    const { x, z } = this.player.group.position;
+    return x < bounds.minX - margin || x > bounds.maxX + margin || z < bounds.minZ - margin || z > bounds.maxZ + margin;
   }
 
   private createGroundTileGroup(source: THREE.Object3D) {
