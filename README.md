@@ -98,6 +98,13 @@ TestAi3DSkin/
 - `ui/`
 - `source/`：保留大图、合集图、原始生成图
 
+当前仓库已经按这套思路整理过一轮：
+
+- 运行时使用的 HUD 贴图统一放到 `public/game-assets/optimized/ui/`
+- 环境 GLB 统一放到 `public/game-assets/models/environment/props/`
+- AI 源图保留在 `public/game-assets/ai-generated/source/`
+- 参考图、临时归档和未接入资源不再留在正式资源目录里
+
 这样做的好处是：
 
 - loading 阶段可以明确预加载核心资源

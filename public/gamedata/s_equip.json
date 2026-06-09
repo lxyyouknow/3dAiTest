@@ -15,17 +15,10 @@
     "icon"
   ],
   "s_equip": [
-    [1001, "新手金色步枪", 1, 0, 0, 0, 0.02, 0, 8, 0, "weapon", "子弹升级为能量弹，攻击范围提升", "/game-assets/ai-generated/equipment/weapon-golden-sci-fi-rifle.png"],
-    [1002, "强化金色步枪", 1, 1, 0, 0, 0.04, 0, 7, 0, "weapon", "枪体变长，攻击力、攻速和射程继续提升", "/game-assets/ai-generated/equipment/weapon-golden-sci-fi-rifle.png"],
-    [1003, "高级能量步枪", 1, 2, 0, 0, 0.06, 0, 8, 0, "weapon", "高级武器，额外能量翼片展开", "/game-assets/ai-generated/equipment/weapon-golden-sci-fi-rifle.png"],
-    [2001, "轻风跑鞋", 2, 0, 0, 0, 0, 0.9, 0, 0, "basic", "移动速度提升", "/game-assets/placeholders/equip-shoes.svg"],
-    [2002, "推进跑鞋", 2, 0, 0, 0, 0, 1.2, 0, 0, "basic", "推进器增强，移动速度继续提升", "/game-assets/placeholders/equip-shoes.svg"],
-    [2003, "疾风跑鞋", 2, 0, 0, 0, 0, 1.6, 0, 0, "basic", "高级鞋子，大幅提高移动速度", "/game-assets/placeholders/equip-shoes.svg"],
-    [3001, "蓝色护甲", 3, 0, 5, 1, 0, 0, 0, 0, "basic", "生命上限+5，防御+1", "/game-assets/ai-generated/equipment/armor-blue-chest-vest.png"],
-    [3002, "强化蓝色护甲", 3, 0, 7, 2, 0, 0, 0, 0, "basic", "生命和防御提升", "/game-assets/ai-generated/equipment/armor-blue-chest-vest.png"],
-    [3003, "高级蓝色护甲", 3, 0, 10, 3, 0, 0, 0, 0, "basic", "生命大幅提升，护甲宝石强化", "/game-assets/ai-generated/equipment/armor-blue-chest-vest.png"],
-    [4001, "初级黄金翅膀", 4, 0, 0, 0, 0, 0, 0, 5001, "basic", "激活短距离跳跃，冷却较长", "/game-assets/ai-generated/equipment/wings-golden-fantasy-pair.png"],
-    [4002, "强化黄金翅膀", 4, 0, 0, 0, 0, 0, 0, 5002, "basic", "跳跃距离提升，冷却缩短", "/game-assets/ai-generated/equipment/wings-golden-fantasy-pair.png"],
-    [4003, "终极黄金翅膀", 4, 0, 0, 0, 0, 0, 0, 5003, "basic", "长距离跳跃，5秒冷却", "/game-assets/ai-generated/equipment/wings-golden-fantasy-pair.png"]
+    [4001, "星羽滑翔翼", 4, 0, 0, 0, 0, 0, 0, 5001, "basic", "激活短距离跳跃，翅膀外形变为星羽", "/game-assets/ai-generated/equipment/wings-golden-fantasy-pair.png"],
+    [4002, "虹光推进翼", 4, 0, 0, 0, 0, 0, 0, 5003, "basic", "升级为长距离跳跃，翅膀外形更华丽", "/game-assets/ai-generated/equipment/wings-golden-fantasy-pair.png"],
+    [5001, "青瓷核心", 5, 0, 0, 0, 0.02, 0.4, 5, 0, "weapon", "外形进化一阶：能量核心展开，攻击范围和移速提升", "/game-assets/ai-generated/characters/hero-basic-lowpoly.png"],
+    [5002, "星蓝核心", 5, 1, 5, 1, 0.04, 0.6, 6, 0, "weapon", "外形进化二阶：护盾外壳成型，攻击、生命和防御提升", "/game-assets/ai-generated/characters/hero-basic-lowpoly.png"],
+    [5003, "虹金核心", 5, 2, 8, 2, 0.06, 0.8, 8, 0, "weapon", "外形进化三阶：终极卡通核心，火力和生存能力大幅提升", "/game-assets/ai-generated/characters/hero-basic-lowpoly.png"]
   ]
 }

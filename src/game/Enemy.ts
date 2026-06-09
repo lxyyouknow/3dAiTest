@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { EnemyConfig } from "../config/gameConfig";
+import type { EnemyConfig, ModelAnimationConfig } from "../config/gameConfig";
 import { createTextSprite } from "./labels";
 
 export class Enemy {
@@ -12,10 +12,16 @@ export class Enemy {
   isBoss: boolean;
 
   private readonly modelRoot = new THREE.Group();
+  private readonly externalVisualRoot = new THREE.Group();
+  private readonly proceduralVisuals: THREE.Object3D[] = [];
   private readonly bodyMaterial: THREE.MeshStandardMaterial;
   private readonly baseColor: THREE.Color;
   private hitFlash = 0;
   private walkTime = Math.random() * Math.PI * 2;
+  private externalMixer?: THREE.AnimationMixer;
+  private externalAnimConfig?: ModelAnimationConfig;
+  private readonly externalActions = new Map<string, THREE.AnimationAction>();
+  private currentExternalLoop?: string;
 
   constructor(config: EnemyConfig, position: THREE.Vector3) {
     this.config = config;
@@ -56,12 +62,14 @@ export class Enemy {
       this.modelRoot.position.y = Math.abs(Math.sin(this.walkTime)) * (this.isBoss ? 0.08 : 0.12);
       this.modelRoot.rotation.z = Math.sin(this.walkTime) * (this.isBoss ? 0.025 : 0.055);
     }
+    this.updateExternalAnimations(delta, direction.lengthSq() > 0.01);
   }
 
   takeHit(damage: number) {
     this.hp = Math.max(0, this.hp - damage);
     this.label.setText(String(this.hp));
     this.hitFlash = 1;
+    this.playExternalOneShot(this.externalAnimConfig?.hit);
     const pulse = this.group.scale.x + 0.07;
     this.group.scale.setScalar(Math.min(pulse, this.isBoss ? 1.16 : 1.12));
   }
@@ -76,10 +84,22 @@ export class Enemy {
 
   private buildMesh() {
     this.group.add(this.modelRoot);
+    this.modelRoot.add(this.externalVisualRoot);
     if (this.config.kind === "boss") {
       this.buildBoss();
     } else if (this.config.kind === "fast") {
       this.buildMonster(0.78, false);
+    } else if (this.config.kind === "charger") {
+      this.buildMonster(1.36, true);
+      this.addBackSpikes(1.36, 0xfef08a, 5);
+      this.addSidePlates(1.22, 0xfacc15);
+    } else if (this.config.kind === "crusher") {
+      this.buildMonster(1.88, true);
+      this.addBackSpikes(1.7, 0xcbd5e1, 6);
+      this.addSidePlates(1.62, 0x64748b);
+    } else if (this.config.kind === "phantom") {
+      this.buildMonster(0.86, false);
+      this.addPhantomTrail();
     } else if (this.config.kind === "strong") {
       this.buildMonster(1.25, true);
     } else if (this.config.kind === "tank") {
@@ -102,6 +122,105 @@ export class Enemy {
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.025;
     this.group.add(shadow);
+    this.proceduralVisuals.push(
+      ...this.modelRoot.children.filter((child) => child !== this.externalVisualRoot)
+    );
+  }
+
+  setExternalModel(model: THREE.Object3D, scaleMultiplier = 1, yawDegrees = 0, animConfig?: ModelAnimationConfig) {
+    this.externalVisualRoot.clear();
+    this.externalActions.clear();
+    const instance = model.clone(true);
+    const targetHeight = (this.isBoss ? 5.4 : 2.2) * scaleMultiplier;
+    const yaw = THREE.MathUtils.degToRad(yawDegrees);
+    const box = new THREE.Box3().setFromObject(instance);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    const currentHeight = Math.max(size.y, 0.001);
+    const scale = targetHeight / currentHeight;
+    instance.scale.setScalar(scale);
+    instance.rotation.y = yaw;
+
+    const alignedBox = new THREE.Box3().setFromObject(instance);
+    instance.position.y -= alignedBox.min.y;
+    this.externalVisualRoot.add(instance);
+    this.setProceduralVisualsVisible(false);
+    this.setupExternalAnimations(instance, animConfig);
+    this.label.sprite.position.y = this.isBoss ? targetHeight + 0.9 : targetHeight + 0.45;
+  }
+
+  playAttackAnimation() {
+    this.playExternalOneShot(this.externalAnimConfig?.attack);
+  }
+
+  private setProceduralVisualsVisible(visible: boolean) {
+    for (const node of this.proceduralVisuals) {
+      node.visible = visible;
+    }
+  }
+
+  private setupExternalAnimations(instance: THREE.Object3D, animConfig?: ModelAnimationConfig) {
+    this.externalMixer = undefined;
+    this.externalAnimConfig = animConfig;
+    this.currentExternalLoop = undefined;
+    const animations = (instance.userData.animations as THREE.AnimationClip[] | undefined) ?? [];
+    if (!animations.length || !animConfig) {
+      return;
+    }
+    this.externalMixer = new THREE.AnimationMixer(instance);
+    for (const clipName of Object.values(animConfig)) {
+      if (!clipName) {
+        continue;
+      }
+      const clip = THREE.AnimationClip.findByName(animations, clipName);
+      if (!clip) {
+        continue;
+      }
+      this.externalActions.set(clipName, this.externalMixer.clipAction(clip));
+    }
+    this.playExternalLoop(animConfig.idle);
+  }
+
+  private updateExternalAnimations(delta: number, isMoving: boolean) {
+    this.externalMixer?.update(delta);
+    if (!this.externalAnimConfig) {
+      return;
+    }
+    this.playExternalLoop(isMoving ? this.externalAnimConfig.run : this.externalAnimConfig.idle);
+  }
+
+  private playExternalLoop(clipName?: string) {
+    if (!clipName || this.currentExternalLoop === clipName) {
+      return;
+    }
+    const action = this.externalActions.get(clipName);
+    if (!action) {
+      return;
+    }
+    for (const other of this.externalActions.values()) {
+      if (other !== action) {
+        other.fadeOut(0.15);
+      }
+    }
+    action.reset();
+    action.setLoop(THREE.LoopRepeat, Infinity);
+    action.clampWhenFinished = false;
+    action.fadeIn(0.15).play();
+    this.currentExternalLoop = clipName;
+  }
+
+  private playExternalOneShot(clipName?: string) {
+    if (!clipName) {
+      return;
+    }
+    const action = this.externalActions.get(clipName);
+    if (!action) {
+      return;
+    }
+    action.reset();
+    action.setLoop(THREE.LoopOnce, 1);
+    action.clampWhenFinished = true;
+    action.fadeIn(0.08).play();
   }
 
   private buildMonster(scale: number, strong: boolean) {
@@ -140,6 +259,55 @@ export class Enemy {
         spike.castShadow = true;
         this.modelRoot.add(spike);
       }
+    }
+  }
+
+  private addBackSpikes(scale: number, color: number, count: number) {
+    const spikeMaterial = new THREE.MeshStandardMaterial({
+      color,
+      roughness: 0.34,
+      metalness: 0.08
+    });
+    for (let i = 0; i < count; i += 1) {
+      const offset = i - (count - 1) / 2;
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.12 * scale, 0.46 * scale, 5), spikeMaterial);
+      spike.position.set(offset * 0.22 * scale, (1.48 + Math.abs(offset) * 0.03) * scale, -0.78 * scale);
+      spike.rotation.x = -0.88;
+      spike.castShadow = true;
+      this.modelRoot.add(spike);
+    }
+  }
+
+  private addSidePlates(scale: number, color: number) {
+    const plateMaterial = new THREE.MeshStandardMaterial({
+      color,
+      roughness: 0.36,
+      metalness: 0.16
+    });
+    for (const side of [-1, 1] as const) {
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.22 * scale, 0.46 * scale, 0.16 * scale), plateMaterial);
+      plate.position.set(side * 0.88 * scale, 0.98 * scale, 0.1 * scale);
+      plate.rotation.z = side * 0.34;
+      plate.castShadow = true;
+      this.modelRoot.add(plate);
+    }
+  }
+
+  private addPhantomTrail() {
+    const trailMaterial = new THREE.MeshStandardMaterial({
+      color: 0x7dd3fc,
+      emissive: 0x0369a1,
+      emissiveIntensity: 0.45,
+      transparent: true,
+      opacity: 0.58,
+      roughness: 0.18
+    });
+    for (let i = 0; i < 3; i += 1) {
+      const trail = new THREE.Mesh(new THREE.ConeGeometry(0.2 - i * 0.035, 0.62 - i * 0.1, 8), trailMaterial);
+      trail.position.set((i - 1) * 0.18, 0.72 + i * 0.08, -0.82 - i * 0.18);
+      trail.rotation.x = Math.PI / 2;
+      trail.castShadow = true;
+      this.modelRoot.add(trail);
     }
   }
 
@@ -235,6 +403,15 @@ export class Enemy {
     }
     if (this.config.kind === "elite") {
       return 0xef4444;
+    }
+    if (this.config.kind === "charger") {
+      return 0xf59e0b;
+    }
+    if (this.config.kind === "crusher") {
+      return 0x334155;
+    }
+    if (this.config.kind === "phantom") {
+      return 0x38bdf8;
     }
     return 0xdc2626;
   }

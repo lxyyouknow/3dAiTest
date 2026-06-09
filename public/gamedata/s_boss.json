@@ -8,9 +8,17 @@
     "radius",
     "skill_id",
     "attack_ids",
-    "desc"
+    "desc",
+    "model_url",
+    "model_scale",
+    "model_yaw",
+    "anim_idle",
+    "anim_run",
+    "anim_attack",
+    "anim_hit",
+    "anim_death"
   ],
   "s_boss": [
-    [9001, "红角魔王", 720, 4, 0.9, 1.75, 4101, "1001|1002|1003|1004|1005", "强化终局Boss，多弹道组合攻击"]
+    [9001, "红角魔王", 1280, 5, 1.02, 1.9, 4101, "1001|1002|1003|1004|1005", "高压终局Boss，多弹道组合攻击", "/game-assets/models/boss/boss-form-1.glb", 1.88, -90, "", "", "", "", ""]
   ]
 }

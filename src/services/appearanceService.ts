@@ -43,6 +43,13 @@ const LOCAL_PRESETS: Record<AppearanceSlot, AppearanceAsset> = {
     rarity: "legendary",
     assetUrl: "/game-assets/ai-generated/equipment/wings-golden-fantasy-pair.png",
     styleSeed: "sun-wing"
+  },
+  form: {
+    slot: "form",
+    source: "local-preset",
+    rarity: "epic",
+    assetUrl: "/game-assets/ai-generated/characters/hero-basic-lowpoly.png",
+    styleSeed: "abstract-core"
   }
 };
 

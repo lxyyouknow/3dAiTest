@@ -41,7 +41,10 @@ export class AppearanceSystem {
     targetSocket.getWorldPosition(target);
 
     const from = target.clone();
-    if (config.slot === "weapon") {
+    if (config.slot === "form") {
+      from.y += 5.6;
+      from.z += 0.6;
+    } else if (config.slot === "weapon") {
       from.y += 7.5;
       from.x += 1.2;
     } else if (config.slot === "shoes") {
@@ -72,7 +75,7 @@ export class AppearanceSystem {
       slot: config.slot,
       mesh,
       elapsed: 0,
-      duration: config.slot === "clothes" ? 0.9 : 1.2,
+      duration: config.slot === "clothes" || config.slot === "form" ? 0.9 : 1.2,
       from,
       to: target,
       attach: () => this.attach(config, mesh)
@@ -116,6 +119,12 @@ export class AppearanceSystem {
   }
 
   private attach(config: AppearanceUnlockConfig, mesh: THREE.Object3D) {
+    if (config.slot === "form") {
+      this.scene.remove(mesh);
+      this.player.setEvolutionTier(config.variantTier ?? 1);
+      return;
+    }
+
     if (this.equipped.has(config.slot)) {
       const old = this.equipped.get(config.slot);
       old?.parent?.remove(old);
@@ -144,6 +153,10 @@ export class AppearanceSystem {
   }
 
   private async createMesh(slot: AppearanceUnlockConfig["slot"], assetUrl: string, tier: number) {
+    if (slot === "form") {
+      return this.createEvolutionToken(tier);
+    }
+
     const texture = await this.textureLoader.loadAsync(assetUrl);
     texture.colorSpace = THREE.SRGBColorSpace;
 
@@ -268,20 +281,84 @@ export class AppearanceSystem {
 
     const group = new THREE.Group();
     const wingMaterial = new THREE.MeshStandardMaterial({
-      color: tier >= 3 ? 0xf97316 : tier >= 2 ? 0xfacc15 : 0xfde047,
+      color: tier >= 2 ? 0xfacc15 : 0xfde047,
       side: THREE.DoubleSide,
       roughness: 0.35,
       metalness: 0.08
     });
     const highlight = new THREE.MeshStandardMaterial({
-      color: 0xfff7ad,
+      color: tier >= 2 ? 0x67e8f9 : 0xfff7ad,
       side: THREE.DoubleSide,
       roughness: 0.28,
+      emissive: tier >= 2 ? 0x0e7490 : 0x0,
+      emissiveIntensity: tier >= 2 ? 0.42 : 0,
       map: texture
     });
     group.add(this.createWingSide(-1, wingMaterial, highlight, tier));
     group.add(this.createWingSide(1, wingMaterial, highlight, tier));
+    if (tier >= 2) {
+      const core = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.18, 0),
+        new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          emissive: 0x0369a1,
+          emissiveIntensity: 0.85,
+          roughness: 0.16
+        })
+      );
+      core.position.set(0, 0.02, 0.02);
+      const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(0.58, 0.035, 8, 32),
+        new THREE.MeshStandardMaterial({
+          color: 0xfef3c7,
+          emissive: 0xfacc15,
+          emissiveIntensity: 0.45,
+          roughness: 0.22
+        })
+      );
+      halo.rotation.x = Math.PI / 2;
+      halo.position.z = -0.08;
+      group.add(core, halo);
+    }
     group.scale.setScalar(1 + (tier - 1) * 0.12);
+    return group;
+  }
+
+  private createEvolutionToken(tier: number) {
+    const group = new THREE.Group();
+    const color = tier >= 3 ? 0xfacc15 : tier >= 2 ? 0xa78bfa : 0x38bdf8;
+    const emissive = tier >= 3 ? 0xb45309 : tier >= 2 ? 0x6d28d9 : 0x075985;
+    const core = new THREE.MeshStandardMaterial({
+      color,
+      emissive,
+      emissiveIntensity: 0.75,
+      roughness: 0.18,
+      metalness: 0.18
+    });
+    const trim = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: color,
+      emissiveIntensity: 0.28,
+      roughness: 0.24
+    });
+
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.5 + tier * 0.06, 1), core);
+    crystal.castShadow = true;
+    group.add(crystal);
+
+    const ringA = new THREE.Mesh(new THREE.TorusGeometry(0.68 + tier * 0.08, 0.035, 8, 36), trim);
+    ringA.rotation.x = Math.PI / 2;
+    const ringB = ringA.clone();
+    ringB.rotation.y = Math.PI / 2;
+    group.add(ringA, ringB);
+
+    for (let i = 0; i < 4 + tier; i += 1) {
+      const spark = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), trim);
+      const angle = (i / (4 + tier)) * Math.PI * 2;
+      spark.position.set(Math.sin(angle) * 0.78, Math.cos(angle * 1.7) * 0.18, Math.cos(angle) * 0.78);
+      group.add(spark);
+    }
+
     return group;
   }
 
@@ -305,7 +382,7 @@ export class AppearanceSystem {
     for (let i = 0; i < featherCount; i += 1) {
       const length = 0.64 + i * 0.14 + tier * 0.08;
       const feather = new THREE.Mesh(
-        new THREE.BoxGeometry(0.2, length, 0.08),
+        new THREE.BoxGeometry(tier >= 2 && i > 3 ? 0.24 : 0.2, length, 0.08),
         i % 2 === 0 ? wingMaterial : highlight
       );
       feather.position.set(side * (0.32 + i * 0.22), -0.08 - i * 0.11, -0.05);
@@ -313,6 +390,17 @@ export class AppearanceSystem {
       feather.rotation.y = side * 0.18;
       feather.castShadow = true;
       sideGroup.add(feather);
+    }
+
+    if (tier >= 2) {
+      for (let i = 0; i < 3; i += 1) {
+        const booster = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.32 + i * 0.06, 8), highlight);
+        booster.position.set(side * (0.44 + i * 0.34), -0.34 - i * 0.18, -0.22);
+        booster.rotation.x = Math.PI;
+        booster.rotation.z = side * (0.38 + i * 0.12);
+        booster.castShadow = true;
+        sideGroup.add(booster);
+      }
     }
 
     return sideGroup;

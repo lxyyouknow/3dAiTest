@@ -11,6 +11,14 @@ export class s_role_lev_item extends HGDataBase {
   public get move_speed(): number { return this.num(7); }
   public get exp_to_next(): number { return this.num(8); }
   public get desc(): string { return this.str(9); }
+  public get model_url(): string { return this.str(10); }
+  public get model_scale(): number { return this.num(11) || 1; }
+  public get model_yaw(): number { return this.num(12) || 0; }
+  public get anim_idle(): string { return this.str(13); }
+  public get anim_run(): string { return this.str(14); }
+  public get anim_attack(): string { return this.str(15); }
+  public get anim_hit(): string { return this.str(16); }
+  public get anim_death(): string { return this.str(17); }
 }
 
 export class s_role_lev extends HGTable<s_role_lev_item> {

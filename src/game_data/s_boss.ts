@@ -15,6 +15,14 @@ export class s_boss_item extends HGDataBase {
       .filter((id) => id > 0);
   }
   public get desc(): string { return this.str(8); }
+  public get model_url(): string { return this.str(9); }
+  public get model_scale(): number { return this.num(10) || 1; }
+  public get model_yaw(): number { return this.num(11) || 0; }
+  public get anim_idle(): string { return this.str(12); }
+  public get anim_run(): string { return this.str(13); }
+  public get anim_attack(): string { return this.str(14); }
+  public get anim_hit(): string { return this.str(15); }
+  public get anim_death(): string { return this.str(16); }
 }
 
 export class s_boss extends HGTable<s_boss_item> {

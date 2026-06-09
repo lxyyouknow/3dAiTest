@@ -1,6 +1,9 @@
 import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import {
   BOSS_DEATH_EFFECT_CONFIG,
+  CAMERA_CONFIG,
+  ENVIRONMENT_CONFIG,
   GAMEPLAY_CONFIG,
   type AppearanceUnlockConfig,
   type BossAttackConfig,
@@ -8,6 +11,8 @@ import {
   type EnemyKind
 } from "../config/gameConfig";
 import { GameDataManager, type s_equip_item, type s_skill_item } from "../game_data/GameDataManager";
+import type { s_boss_item } from "../game_data/s_boss";
+import type { s_role_lev_item } from "../game_data/s_role_lev";
 import { AppearanceSystem } from "./AppearanceSystem";
 import { BossDeathEffect } from "./BossDeathEffect";
 import { BossFireball } from "./BossFireball";
@@ -22,12 +27,29 @@ type MapObstacle = {
   radius: number;
 };
 
+type PreloadedModels = {
+  tree?: THREE.Object3D;
+  ground?: THREE.Object3D;
+  rock?: THREE.Object3D;
+  bush?: THREE.Object3D;
+  lamp?: THREE.Object3D;
+};
+
+const ENVIRONMENT_MODEL_URLS = {
+  tree: "/game-assets/models/environment/props/tree.glb",
+  ground: "/game-assets/models/environment/props/ground.glb",
+  rock: "/game-assets/models/environment/props/rock.glb",
+  bush: "/game-assets/models/environment/props/bush.glb",
+  lamp: "/game-assets/models/environment/props/lamp.glb"
+} as const;
+
 export class Game {
   private readonly root: HTMLDivElement;
   private readonly scene = new THREE.Scene();
   private readonly clock = new THREE.Clock();
   private readonly renderer = new THREE.WebGLRenderer({ antialias: true });
   private readonly camera = new THREE.PerspectiveCamera(52, 1, 0.1, 140);
+  private readonly gltfLoader = new GLTFLoader();
   private readonly input = {
     keys: new Set<string>(),
     pointerActive: false,
@@ -43,6 +65,13 @@ export class Game {
   private bossDeathEffects: BossDeathEffect[] = [];
   private orbs: ExperienceOrb[] = [];
   private mapObstacles: MapObstacle[] = [];
+  private groundVisual?: THREE.Object3D;
+  private grassDetailGroup?: THREE.Group;
+  private environmentModels: PreloadedModels = {};
+  private environmentGroup?: THREE.Group;
+  private readonly modelCache = new Map<string, THREE.Object3D>();
+  private readonly pendingModelLoads = new Map<string, Promise<THREE.Object3D>>();
+  private playerModelRequestId = 0;
   private state: GameState = "playing";
   private paused = false;
   private unlockOverlayOpen = false;
@@ -82,11 +111,22 @@ export class Game {
     skillCooldownText: document.createElement("strong")
   };
 
-  constructor(root: HTMLDivElement, private readonly gameData: GameDataManager) {
+  constructor(
+    root: HTMLDivElement,
+    private readonly gameData: GameDataManager,
+    preloadedModels: PreloadedModels = {}
+  ) {
     this.root = root;
     this.player = new Player(this.getLevelConfig(1));
     this.appearanceSystem = new AppearanceSystem(this.scene, this.player);
     this.bossAttackPool = this.createBossAttackPool();
+    this.environmentModels = { ...preloadedModels };
+    for (const [key, url] of Object.entries(ENVIRONMENT_MODEL_URLS)) {
+      const model = this.environmentModels[key as keyof PreloadedModels];
+      if (model) {
+        this.modelCache.set(url, model);
+      }
+    }
   }
 
   start() {
@@ -111,12 +151,7 @@ export class Game {
 
     const hudPanel = document.createElement("div");
     hudPanel.className = "hud-panel";
-    const statusRow = document.createElement("div");
-    statusRow.className = "status-row";
-    statusRow.append(
-      this.createPill("LV", this.hud.level, "stat-level"),
-      this.createPill("SHOT", this.hud.bullets, "stat-shot")
-    );
+    this.hud.level.className = "level-text";
 
     const hpWrap = document.createElement("div");
     hpWrap.className = "hp-wrap";
@@ -142,7 +177,7 @@ export class Game {
     progress.className = "progress";
     progress.append(this.hud.expBar);
     progressWrap.append(progressTop, progress);
-    hudPanel.append(statusRow, hpWrap, progressWrap);
+    hudPanel.append(this.hud.level, hpWrap, progressWrap);
     hud.append(hudPanel);
 
     this.hud.bossPanel.className = "boss-panel";
@@ -204,15 +239,6 @@ export class Game {
     this.root.append(container);
   }
 
-  private createPill(label: string, value: HTMLElement, className: string) {
-    const pill = document.createElement("div");
-    pill.className = `pill ${className}`;
-    const span = document.createElement("span");
-    span.textContent = label;
-    pill.append(span, value);
-    return pill;
-  }
-
   private setupScene() {
     const mobilePerformanceMode = this.isMobilePerformanceMode();
     this.scene.background = new THREE.Color(0x87b6ef);
@@ -232,18 +258,7 @@ export class Game {
     sun.shadow.camera.far = 50;
     this.scene.add(sun);
 
-    const texture = this.createGrassTexture();
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(5, 5);
-
-    const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(GAMEPLAY_CONFIG.arenaRadius, 96),
-      new THREE.MeshStandardMaterial({ map: texture, color: 0x86bd55, roughness: 0.94 })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = !mobilePerformanceMode;
-    this.scene.add(ground);
+    this.addGround();
 
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(GAMEPLAY_CONFIG.arenaRadius, 0.12, 8, 128),
@@ -252,10 +267,16 @@ export class Game {
     ring.rotation.x = Math.PI / 2;
     ring.position.y = 0.04;
     this.scene.add(ring);
-    this.addGrassDetails();
-    this.addMapProps();
+    if (this.hasEnvironmentModels()) {
+      this.configureEnvironmentModels();
+      this.addMapProps();
+    } else {
+      this.addGrassDetails();
+      this.addMapProps();
+      void this.loadEnvironmentModels();
+    }
 
-    this.camera.position.set(0, 23, 25);
+    this.camera.position.set(0, CAMERA_CONFIG.portraitOffset.y, CAMERA_CONFIG.portraitOffset.z);
     this.camera.lookAt(0, 0, 0);
     window.addEventListener("resize", () => this.resize());
     window.visualViewport?.addEventListener("resize", () => this.resize());
@@ -323,9 +344,11 @@ export class Game {
     this.hud.skillLevel.textContent = "未解锁";
     this.hud.skillCooldown.style.height = "0%";
     this.hud.skillCooldownText.textContent = "";
+    const roleLevel = this.gameData.getRoleLevel(1);
     this.player = new Player(this.getLevelConfig(1));
     this.appearanceSystem = new AppearanceSystem(this.scene, this.player);
     this.scene.add(this.player.group);
+    void this.applyPlayerModelForLevel(roleLevel);
     for (let i = 0; i < GAMEPLAY_CONFIG.initialEnemyCount; i += 1) {
       this.spawnEnemy(this.pickEnemyKind());
     }
@@ -548,6 +571,7 @@ export class Game {
     }
 
     this.player.faceTarget(target.group.position);
+    this.player.playAttackAnimation();
     const config = this.player.levelConfig;
     const origin = this.player.getFireOrigin();
     const targetCenter = target.group.position.clone();
@@ -624,6 +648,7 @@ export class Game {
   }
 
   private fireBossAttack(boss: Enemy, attack: BossAttackConfig) {
+    boss.playAttackAnimation();
     const faceDirection = this.player.group.position.clone().sub(boss.group.position);
     faceDirection.y = 0;
     if (faceDirection.lengthSq() > 0.001) {
@@ -869,12 +894,13 @@ export class Game {
     const nextLevel = this.unlockIndex + 1;
     const roleLevel = this.gameData.getRoleLevel(nextLevel);
     this.player.setLevelConfig(this.gameData.toPlayerLevelConfig(roleLevel));
+    void this.applyPlayerModelForLevel(roleLevel);
 
     const equip = this.gameData.getEquip(roleLevel.unlock_equip_id);
     if (equip) {
       const skill = this.gameData.getSkill(equip.skill_id);
       this.applyEquip(equip, skill);
-      const unlock = this.createAppearanceUnlock(equip, roleLevel.lev);
+      const unlock = this.createAppearanceUnlock(equip, roleLevel);
       this.toast(`升级！${equip.name}`);
       if (unlock) {
         await this.appearanceSystem.unlock(unlock, this.unlockIndex);
@@ -910,15 +936,16 @@ export class Game {
     }
   }
 
-  private createAppearanceUnlock(
-    equip: s_equip_item,
-    displayLevel: number
-  ): AppearanceUnlockConfig | undefined {
+  private createAppearanceUnlock(equip: s_equip_item, roleLevel: s_role_lev_item): AppearanceUnlockConfig | undefined {
+    if (roleLevel.model_url) {
+      return undefined;
+    }
     const visualByPosId: Partial<Record<number, Pick<AppearanceUnlockConfig, "slot" | "socket">>> = {
       1: { slot: "weapon", socket: "rightHand" },
       2: { slot: "shoes", socket: "feet" },
       3: { slot: "clothes", socket: "body" },
-      4: { slot: "wings", socket: "back" }
+      4: { slot: "wings", socket: "back" },
+      5: { slot: "form", socket: "body" }
     };
     const visual = visualByPosId[equip.posid];
     if (!visual) {
@@ -927,7 +954,7 @@ export class Game {
 
     return {
       unlockIndex: this.unlockIndex,
-      displayLevel,
+      displayLevel: roleLevel.lev,
       slot: visual.slot,
       socket: visual.socket,
       label: equip.name,
@@ -997,13 +1024,17 @@ export class Game {
   }
 
   private spawnEnemy(kind: EnemyKind) {
+    const bossRow = kind === "boss" ? this.gameData.getBoss() : undefined;
     const radius = kind === "boss" ? 18 : GAMEPLAY_CONFIG.spawnRadius;
     const config =
       kind === "boss"
-        ? this.gameData.toBossEnemyConfig(this.gameData.getBoss())
+        ? this.gameData.toBossEnemyConfig(bossRow!)
         : this.gameData.toEnemyConfig(this.gameData.getMonsterByKind(kind));
     const position = this.getSpawnPosition(radius, config.radius);
     const enemy = new Enemy(config, position);
+    if (bossRow) {
+      void this.applyBossModel(enemy, bossRow);
+    }
     this.enemies.push(enemy);
     this.scene.add(enemy.group);
   }
@@ -1018,6 +1049,68 @@ export class Game {
     }
     const angle = Math.random() * Math.PI * 2;
     return new THREE.Vector3(Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
+  }
+
+  private async applyPlayerModelForLevel(roleLevel: s_role_lev_item) {
+    const requestId = ++this.playerModelRequestId;
+    if (!roleLevel.model_url) {
+      this.player.clearExternalModel();
+      return;
+    }
+    const model = await this.loadModel(roleLevel.model_url);
+    if (!model || requestId !== this.playerModelRequestId) {
+      return;
+    }
+    this.player.setExternalModel(model, roleLevel.model_scale, roleLevel.model_yaw, {
+      idle: roleLevel.anim_idle,
+      run: roleLevel.anim_run,
+      attack: roleLevel.anim_attack,
+      hit: roleLevel.anim_hit,
+      death: roleLevel.anim_death
+    });
+  }
+
+  private async applyBossModel(enemy: Enemy, bossRow: s_boss_item) {
+    if (!bossRow.model_url) {
+      return;
+    }
+    const model = await this.loadModel(bossRow.model_url);
+    if (!model || !this.enemies.includes(enemy)) {
+      return;
+    }
+    enemy.setExternalModel(model, bossRow.model_scale, bossRow.model_yaw, {
+      idle: bossRow.anim_idle,
+      run: bossRow.anim_run,
+      attack: bossRow.anim_attack,
+      hit: bossRow.anim_hit,
+      death: bossRow.anim_death
+    });
+  }
+
+  private async loadModel(url: string) {
+    const cached = this.modelCache.get(url);
+    if (cached) {
+      return cached;
+    }
+    const pending = this.pendingModelLoads.get(url);
+    if (pending) {
+      return pending;
+    }
+
+    const promise = this.gltfLoader
+      .loadAsync(url)
+      .then((gltf) => {
+        this.configureModel(gltf.scene);
+        gltf.scene.userData.animations = gltf.animations;
+        this.modelCache.set(url, gltf.scene);
+        return gltf.scene;
+      })
+      .finally(() => {
+        this.pendingModelLoads.delete(url);
+      });
+
+    this.pendingModelLoads.set(url, promise);
+    return promise;
   }
 
   private isInsideObstacle(position: THREE.Vector3, radius: number) {
@@ -1110,8 +1203,7 @@ export class Game {
     const boss = this.enemies.find((enemy) => enemy.isBoss);
     this.hud.hp.textContent = `${this.player.hp}/${this.player.maxHp}`;
     this.hud.hpBar.style.width = `${Math.max(0, (this.player.hp / this.player.maxHp) * 100)}%`;
-    this.hud.level.textContent = String(level);
-    this.hud.bullets.textContent = `${this.player.levelConfig.bulletsPerShot} 连发`;
+    this.hud.level.textContent = `Lv.${level}`;
 
     if (this.bossSurvivalActive) {
       const remaining = Math.ceil(this.bossSurvivalTimer);
@@ -1188,13 +1280,21 @@ export class Game {
     const { width, height } = this.getViewportSize();
     const isPortrait = height >= width;
     const cameraOffset = isPortrait
-      ? new THREE.Vector3(0, 30, 32)
-      : new THREE.Vector3(0, 23, 25);
+      ? new THREE.Vector3(
+          CAMERA_CONFIG.portraitOffset.x,
+          CAMERA_CONFIG.portraitOffset.y,
+          CAMERA_CONFIG.portraitOffset.z
+        )
+      : new THREE.Vector3(
+          CAMERA_CONFIG.landscapeOffset.x,
+          CAMERA_CONFIG.landscapeOffset.y,
+          CAMERA_CONFIG.landscapeOffset.z
+        );
     const target = this.player.group.position.clone().add(cameraOffset);
-    this.camera.position.lerp(target, delta * 3.5);
+    this.camera.position.lerp(target, delta * CAMERA_CONFIG.followLerp);
     this.camera.lookAt(
       this.player.group.position.x,
-      isPortrait ? 0.5 : 0.8,
+      isPortrait ? CAMERA_CONFIG.portraitLookAtY : CAMERA_CONFIG.landscapeLookAtY,
       this.player.group.position.z
     );
   }
@@ -1248,7 +1348,7 @@ export class Game {
     const statLines = this.getEquipStatLines(equip);
     overlay.innerHTML = `
       <section class="unlock-panel">
-        <p class="unlock-kicker">Lv.${this.unlockIndex + 1} 新装备</p>
+        <p class="unlock-kicker">Lv.${this.unlockIndex + 1} ${equip.posid === 5 ? "形态进化" : "新能力"}</p>
         <h2>${equip.name}</h2>
         <p class="unlock-desc">${equip.desc}</p>
         <div class="unlock-stats">
@@ -1337,6 +1437,9 @@ export class Game {
   }
 
   private addGrassDetails() {
+    if (this.grassDetailGroup) {
+      this.scene.remove(this.grassDetailGroup);
+    }
     const bladeMaterial = new THREE.MeshStandardMaterial({
       color: 0x76a942,
       roughness: 0.9
@@ -1360,12 +1463,87 @@ export class Game {
       blade.castShadow = false;
       grassGroup.add(blade);
     }
+    this.grassDetailGroup = grassGroup;
     this.scene.add(grassGroup);
   }
 
+  private addGround() {
+    if (this.groundVisual) {
+      this.scene.remove(this.groundVisual);
+    }
+    const groundModel = this.environmentModels.ground;
+    if (!groundModel) {
+      const texture = this.createGrassTexture();
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(5, 5);
+
+      const ground = new THREE.Mesh(
+        new THREE.CircleGeometry(GAMEPLAY_CONFIG.arenaRadius, 96),
+        new THREE.MeshStandardMaterial({ map: texture, color: 0x86bd55, roughness: 0.94 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = !this.isMobilePerformanceMode();
+      this.groundVisual = ground;
+      this.scene.add(ground);
+      return;
+    }
+
+    this.configureModel(groundModel);
+    const ground = this.createGroundTileGroup(groundModel);
+    this.groundVisual = ground;
+    this.scene.add(ground);
+  }
+
+  private createGroundTileGroup(source: THREE.Object3D) {
+    const group = new THREE.Group();
+    group.name = "Ground tiles";
+
+    const groundConfig = ENVIRONMENT_CONFIG.ground;
+    const tileWidth = this.isMobilePerformanceMode()
+      ? groundConfig.mobileTileWidth
+      : groundConfig.desktopTileWidth;
+    const spacingX = tileWidth * groundConfig.spacingXRatio;
+    const spacingZ = tileWidth * groundConfig.spacingZRatio;
+    const tileRadius = tileWidth * 0.5;
+    const rows = Math.ceil((GAMEPLAY_CONFIG.arenaRadius * 2) / spacingZ) + 2;
+    const cols = Math.ceil((GAMEPLAY_CONFIG.arenaRadius * 2) / spacingX) + 2;
+
+    for (let row = -rows; row <= rows; row += 1) {
+      for (let col = -cols; col <= cols; col += 1) {
+        const offsetX = row % 2 === 0 ? 0 : spacingX * 0.5;
+        const x = col * spacingX + offsetX;
+        const z = row * spacingZ;
+        const distance = Math.sqrt(x * x + z * z);
+        if (distance > GAMEPLAY_CONFIG.arenaRadius + tileRadius * groundConfig.edgePaddingRatio) {
+          continue;
+        }
+        const tile = this.createModelInstance(source, {
+          position: new THREE.Vector3(x, -0.05, z),
+          targetWidth: tileWidth,
+          rotationY: (Math.PI / 2) * ((row + col + 4) % 4),
+          verticalScaleMultiplier: groundConfig.verticalScaleMultiplier,
+          alignY: "top"
+        });
+        group.add(tile);
+      }
+    }
+
+    return group;
+  }
+
   private addMapProps() {
-    const props = new THREE.Group();
     this.mapObstacles = [];
+    if (this.environmentGroup) {
+      this.scene.remove(this.environmentGroup);
+    }
+
+    if (this.hasEnvironmentModels()) {
+      this.addEnvironmentProps();
+      return;
+    }
+
+    const props = new THREE.Group();
     const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x7c3f1d, roughness: 0.72 });
     const leafMaterials = [
       new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 }),
@@ -1399,7 +1577,173 @@ export class Game {
       }
     }
 
+    this.environmentGroup = props;
     this.scene.add(props);
+  }
+
+  private hasEnvironmentModels() {
+    return Boolean(
+      this.environmentModels.tree &&
+        this.environmentModels.ground &&
+        this.environmentModels.rock &&
+        this.environmentModels.bush &&
+        this.environmentModels.lamp
+    );
+  }
+
+  private async loadEnvironmentModels() {
+    try {
+      const entries = await Promise.all(
+        Object.entries(ENVIRONMENT_MODEL_URLS).map(async ([key, url]) => {
+          const gltf = await this.gltfLoader.loadAsync(url);
+          return [key, gltf.scene] as const;
+        })
+      );
+      for (const [key, model] of entries) {
+        this.environmentModels[key as keyof PreloadedModels] = model;
+      }
+      this.configureEnvironmentModels();
+      this.addGround();
+      this.addMapProps();
+    } catch (error) {
+      console.warn("Environment GLB failed to load, procedural props remain active.", error);
+    }
+  }
+
+  private configureEnvironmentModels() {
+    for (const model of Object.values(this.environmentModels)) {
+      if (model) {
+        this.configureModel(model);
+      }
+    }
+  }
+
+  private configureModel(model: THREE.Object3D) {
+    model.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.castShadow = !this.isMobilePerformanceMode();
+        child.receiveShadow = !this.isMobilePerformanceMode();
+        child.frustumCulled = true;
+      }
+    });
+  }
+
+  private addEnvironmentProps() {
+    const group = new THREE.Group();
+    group.name = "Environment GLB props";
+    const isMobile = this.isMobilePerformanceMode();
+    const treeConfig = ENVIRONMENT_CONFIG.props.tree;
+    const lampConfig = ENVIRONMENT_CONFIG.props.lamp;
+    const rockConfig = ENVIRONMENT_CONFIG.props.rock;
+    const bushConfig = ENVIRONMENT_CONFIG.props.bush;
+    const treeCount = isMobile ? treeConfig.mobileCount : treeConfig.desktopCount;
+    const lampCount = isMobile ? lampConfig.mobileCount : lampConfig.desktopCount;
+    const rockCount = isMobile ? rockConfig.mobileCount : rockConfig.desktopCount;
+    const bushCount = isMobile ? bushConfig.mobileCount : bushConfig.desktopCount;
+
+    for (let i = 0; i < treeCount; i += 1) {
+      const width = treeConfig.minWidth + Math.random() * treeConfig.randomWidth;
+      const radius = width * treeConfig.radiusRatio;
+      const position = this.findFreePropPosition(treeConfig.minSpawnRadius, radius, treeConfig.placementAttempts);
+      const tree = this.createModelInstance(this.environmentModels.tree!, {
+        position,
+        rotationY: Math.random() * Math.PI * 2,
+        targetWidth: width
+      });
+      group.add(tree);
+      this.mapObstacles.push({ position: tree.position, radius });
+    }
+
+    for (let i = 0; i < lampCount; i += 1) {
+      const width = lampConfig.minWidth + Math.random() * lampConfig.randomWidth;
+      const radius = width * lampConfig.radiusRatio;
+      const position = this.findFreePropPosition(lampConfig.minSpawnRadius, radius, lampConfig.placementAttempts);
+      const lamp = this.createModelInstance(this.environmentModels.lamp!, {
+        position,
+        rotationY: Math.random() * Math.PI * 2,
+        targetWidth: width
+      });
+      group.add(lamp);
+      this.mapObstacles.push({ position: lamp.position, radius });
+    }
+
+    for (let i = 0; i < rockCount; i += 1) {
+      const width = rockConfig.minWidth + Math.random() * rockConfig.randomWidth;
+      const radius = width * rockConfig.radiusRatio;
+      const position = this.findFreePropPosition(rockConfig.minSpawnRadius, radius, rockConfig.placementAttempts);
+      const rock = this.createModelInstance(this.environmentModels.rock!, {
+        position,
+        rotationY: Math.random() * Math.PI * 2,
+        targetWidth: width
+      });
+      group.add(rock);
+      this.mapObstacles.push({ position: rock.position, radius });
+    }
+
+    for (let i = 0; i < bushCount; i += 1) {
+      const width = bushConfig.minWidth + Math.random() * bushConfig.randomWidth;
+      const position = this.findFreePropPosition(
+        bushConfig.minSpawnRadius,
+        width * bushConfig.radiusRatio,
+        bushConfig.placementAttempts
+      );
+      const bush = this.createModelInstance(this.environmentModels.bush!, {
+        position,
+        rotationY: Math.random() * Math.PI * 2,
+        targetWidth: width
+      });
+      group.add(bush);
+    }
+
+    this.environmentGroup = group;
+    this.scene.add(group);
+  }
+
+  private createModelInstance(
+    source: THREE.Object3D,
+    options: {
+      position: THREE.Vector3;
+      targetWidth: number;
+      rotationY?: number;
+      verticalScaleMultiplier?: number;
+      alignY?: "bottom" | "top";
+    }
+  ) {
+    const instance = source.clone(true);
+    instance.position.copy(options.position);
+    instance.rotation.y = options.rotationY ?? 0;
+
+    const box = new THREE.Box3().setFromObject(instance);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    const horizontalSize = Math.max(size.x, size.z, 0.001);
+    const baseScale = options.targetWidth / horizontalSize;
+    instance.scale.set(
+      baseScale,
+      baseScale * (options.verticalScaleMultiplier ?? 1),
+      baseScale
+    );
+
+    const alignedBox = new THREE.Box3().setFromObject(instance);
+    if (options.alignY === "top") {
+      instance.position.y -= alignedBox.max.y;
+    } else {
+      instance.position.y -= alignedBox.min.y;
+    }
+    return instance;
+  }
+
+  private findFreePropPosition(minRadius: number, obstacleRadius: number, attempts: number) {
+    for (let i = 0; i < attempts; i += 1) {
+      const position = this.randomMapPropPosition(minRadius);
+      const blocked = this.mapObstacles.some(
+        (obstacle) => horizontalDistance(position, obstacle.position) < obstacle.radius + obstacleRadius + 1.1
+      );
+      if (!blocked) {
+        return position;
+      }
+    }
+    return this.randomMapPropPosition(minRadius);
   }
 
   private randomMapPropPosition(minRadius: number) {

@@ -1,4 +1,6 @@
 import "./styles.css";
+import type * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Game } from "./game/Game";
 import { CFG_TABLE_URLS, GameDataManager } from "./game_data/GameDataManager";
 
@@ -9,7 +11,7 @@ if (!app) {
 }
 
 const BOOT_ASSETS = [
-  "/game-assets/ai-generated/environment/loading-screen-lowpoly-survival-2026-06-07.png",
+  "/game-assets/ai-generated/environment/loading-corefall-v1.png",
   "/game-assets/ai-generated/characters/hero-basic-lowpoly.png",
   "/game-assets/ai-generated/enemies/monster-small-turquoise.png",
   "/game-assets/ai-generated/enemies/monster-strong-orange.png",
@@ -24,12 +26,20 @@ const BOOT_ASSETS = [
   "/game-assets/placeholders/enemy-strong.svg",
   "/game-assets/placeholders/boss.svg",
   "/game-assets/optimized/ui/skill-wing-jump-256.png",
-  "/game-assets/optimized/ui/pause-button-256.png",
-  "/game-assets/optimized/ui/restart-button-256.png",
-  "/game-assets/ai-generated/ui/cropped/hud-ammo-button.png"
+  "/game-assets/optimized/ui/hud-panel.png"
 ];
 
-const BOOT_TOTAL = BOOT_ASSETS.length + CFG_TABLE_URLS.length;
+const BOOT_MODELS = [
+  { key: "tree", url: "/game-assets/models/environment/props/tree.glb" },
+  { key: "ground", url: "/game-assets/models/environment/props/ground.glb" },
+  { key: "rock", url: "/game-assets/models/environment/props/rock.glb" },
+  { key: "bush", url: "/game-assets/models/environment/props/bush.glb" },
+  { key: "lamp", url: "/game-assets/models/environment/props/lamp.glb" }
+] as const;
+type BootModelKey = (typeof BOOT_MODELS)[number]["key"];
+type PreloadedModels = Partial<Record<BootModelKey, THREE.Object3D>>;
+
+const BOOT_TOTAL = BOOT_ASSETS.length + BOOT_MODELS.length + CFG_TABLE_URLS.length;
 
 void showBootScreen(app);
 
@@ -40,9 +50,8 @@ async function showBootScreen(root: HTMLDivElement) {
     <div class="boot-bg" aria-hidden="true"></div>
     <section class="boot-content">
       <div class="boot-title">
-        <p class="boot-kicker">SURVIVAL UPGRADE</p>
-        <h1>3D 升级割草</h1>
-        <p class="boot-copy">击杀怪物，升级武器、战衣和翅膀</p>
+        <p class="boot-kicker">EVOLVE. SURVIVE. ASCEND.</p>
+        <h1>COREFALL</h1>
       </div>
       <div class="boot-dock">
         <div class="boot-loader" aria-live="polite">
@@ -69,16 +78,21 @@ async function showBootScreen(root: HTMLDivElement) {
 
   try {
     let loadedImages = 0;
+    let loadedModels = 0;
     let loadedTables = 0;
     const updateProgress = () => {
-      const percent = `${Math.round(((loadedImages + loadedTables) / BOOT_TOTAL) * 100)}%`;
+      const percent = `${Math.round(((loadedImages + loadedModels + loadedTables) / BOOT_TOTAL) * 100)}%`;
       progressText.textContent = percent;
       progressBar.style.width = percent;
     };
     const gameData = new GameDataManager();
-    await Promise.all([
+    const [, models] = await Promise.all([
       preloadImages(BOOT_ASSETS, (loaded) => {
         loadedImages = loaded;
+        updateProgress();
+      }),
+      preloadModels(BOOT_MODELS, (loaded) => {
+        loadedModels = loaded;
         updateProgress();
       }),
       gameData.load((progress) => {
@@ -89,11 +103,11 @@ async function showBootScreen(root: HTMLDivElement) {
     progressText.textContent = "100%";
     progressBar.style.width = "100%";
     startButton.disabled = false;
-    startButton.textContent = "进入游戏";
+    startButton.textContent = "ENTER";
     startButton.addEventListener(
       "click",
       () => {
-        const game = new Game(root, gameData);
+        const game = new Game(root, gameData, models);
         game.start();
       },
       { once: true }
@@ -124,4 +138,21 @@ async function preloadImages(urls: string[], onProgress: (loadedCount: number) =
         })
     )
   );
+}
+
+async function preloadModels(
+  models: typeof BOOT_MODELS,
+  onProgress: (loadedCount: number) => void
+): Promise<PreloadedModels> {
+  const loader = new GLTFLoader();
+  let loaded = 0;
+  const entries = await Promise.all(
+    models.map(async (model) => {
+      const gltf = await loader.loadAsync(model.url);
+      loaded += 1;
+      onProgress(loaded);
+      return [model.key, gltf.scene] as const;
+    })
+  );
+  return Object.fromEntries(entries) as PreloadedModels;
 }

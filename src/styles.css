@@ -47,15 +47,17 @@ button {
   inset: 0;
   min-height: var(--app-height);
   overflow: hidden;
-  background: #5ca8e2;
+  background:
+    radial-gradient(circle at top, rgb(143 232 255 / 24%), transparent 38%),
+    linear-gradient(180deg, #10213e 0%, #12263f 42%, #0c1524 100%);
 }
 
 .boot-screen::after {
   content: "";
   position: absolute;
   inset: auto 0 0;
-  height: 46%;
-  background: linear-gradient(180deg, rgb(5 12 20 / 0%), rgb(5 12 20 / 72%));
+  height: 48%;
+  background: linear-gradient(180deg, rgb(5 12 20 / 0%), rgb(4 8 16 / 78%));
   pointer-events: none;
 }
 
@@ -63,9 +65,10 @@ button {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgb(38 69 103 / 6%), rgb(8 12 20 / 18%)),
-    url("/game-assets/ai-generated/environment/loading-screen-lowpoly-survival-2026-06-07.png")
-      center / cover no-repeat;
+    radial-gradient(circle at 50% 22%, rgb(144 238 255 / 28%), transparent 28%),
+    linear-gradient(180deg, rgb(7 14 24 / 10%), rgb(4 8 16 / 16%)),
+    url("/game-assets/ai-generated/environment/loading-corefall-v1.png") center / cover no-repeat;
+  transform: scale(1.03);
 }
 
 .boot-content {
@@ -74,10 +77,10 @@ button {
   z-index: 1;
   display: grid;
   align-content: end;
-  gap: 14px;
+  gap: 16px;
   padding:
-    calc(24px + var(--safe-top)) calc(18px + var(--safe-right))
-    calc(24px + var(--safe-bottom)) calc(18px + var(--safe-left));
+    calc(28px + var(--safe-top)) calc(18px + var(--safe-right))
+    calc(28px + var(--safe-bottom)) calc(18px + var(--safe-left));
   pointer-events: none;
 }
 
@@ -92,42 +95,39 @@ button {
 }
 
 .boot-kicker {
-  margin: 0 0 6px;
-  color: #ffe66d;
-  font-size: 12px;
+  margin: 0 0 8px;
+  color: #b7f4ff;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
   text-shadow: 0 3px 12px rgb(0 0 0 / 46%);
 }
 
 .boot-content h1 {
   margin: 0;
   color: #ffffff;
-  font-size: clamp(38px, 10vw, 56px);
-  line-height: 0.98;
-  text-shadow: 0 5px 18px rgb(0 0 0 / 48%);
-}
-
-.boot-copy {
-  margin: 8px 0 0;
-  color: #eef6ff;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.35;
-  text-shadow: 0 3px 12px rgb(0 0 0 / 52%);
+  font-size: clamp(42px, 12vw, 72px);
+  line-height: 0.92;
+  letter-spacing: 0.5px;
+  text-shadow:
+    0 8px 28px rgb(0 0 0 / 46%),
+    0 0 22px rgb(125 249 255 / 22%);
 }
 
 .boot-dock {
   display: grid;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid rgb(255 255 255 / 20%);
-  border-radius: 8px;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgb(182 244 255 / 18%);
+  border-radius: 18px;
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 16%), rgb(255 255 255 / 7%)),
-    rgb(7 12 22 / 44%);
-  box-shadow: 0 16px 42px rgb(0 0 0 / 28%);
-  backdrop-filter: blur(12px);
+    linear-gradient(180deg, rgb(187 241 255 / 18%), rgb(255 255 255 / 5%)),
+    rgb(6 12 22 / 44%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    0 16px 42px rgb(0 0 0 / 30%);
+  backdrop-filter: blur(14px);
   pointer-events: auto;
 }
 
@@ -139,45 +139,50 @@ button {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  color: #f8fbff;
+  color: #f3fbff;
   font-size: 12px;
   font-weight: 800;
   line-height: 1.3;
 }
 
 .boot-progress {
-  height: 8px;
+  height: 10px;
   margin-top: 8px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgb(2 6 23 / 42%);
+  background: rgb(3 8 18 / 64%);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 34%);
 }
 
 .boot-progress > div {
   width: 0%;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #facc15, #22c55e);
+  background: linear-gradient(90deg, #62e8ff 0%, #79f2c6 42%, #f4d764 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 30%),
+    0 0 16px rgb(98 232 255 / 28%);
   transition: width 180ms ease;
 }
 
 .boot-start {
   width: 100%;
-  height: 50px;
+  height: 54px;
   border: 0;
-  border-radius: 8px;
-  color: #101827;
-  background: linear-gradient(180deg, #ffe36d, #facc15);
+  border-radius: 16px;
+  color: #081322;
+  background: linear-gradient(180deg, #baf8ff 0%, #62d9ff 44%, #52bfff 100%);
   cursor: pointer;
   font-weight: 900;
+  letter-spacing: 0.8px;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 46%),
-    0 12px 26px rgb(250 204 21 / 22%);
+    inset 0 1px 0 rgb(255 255 255 / 50%),
+    0 12px 26px rgb(69 194 255 / 24%);
 }
 
 .boot-start:disabled {
   cursor: wait;
-  opacity: 0.72;
+  opacity: 0.78;
   box-shadow: none;
 }
 
@@ -200,31 +205,19 @@ button {
 .hud-shell {
   position: fixed;
   left: 50%;
-  bottom: calc(8px + var(--safe-bottom));
+  bottom: calc(10px + var(--safe-bottom));
   z-index: 4;
-  width: min(94vw, 760px);
-  height: clamp(112px, 18vw, 148px);
+  width: min(94vw, 780px);
+  aspect-ratio: 1820 / 544;
+  height: auto;
   transform: translateX(-50%);
-  border: 1px solid rgb(252 211 77 / 44%);
-  border-radius: 8px;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 10%), rgb(255 255 255 / 3%)),
-    linear-gradient(90deg, rgb(9 14 24 / 88%), rgb(18 24 36 / 82%), rgb(9 14 24 / 88%));
-  box-shadow:
-    0 14px 34px rgb(0 0 0 / 34%),
-    inset 0 1px 0 rgb(255 255 255 / 16%),
-    inset 0 -2px 0 rgb(180 112 20 / 32%);
-  backdrop-filter: blur(10px);
+  background: url("/game-assets/optimized/ui/hud-panel.png") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 12px 18px rgb(21 128 61 / 20%));
   pointer-events: none;
 }
 
 .hud-shell::before {
-  content: "";
-  position: absolute;
-  inset: 7px;
-  border: 1px solid rgb(252 211 77 / 24%);
-  border-radius: 8px;
-  pointer-events: none;
+  content: none;
 }
 
 .hud {
@@ -238,97 +231,38 @@ button {
   inset: 0;
 }
 
-.status-row {
+.level-text {
   position: absolute;
-  inset: 0;
-  display: block;
-}
-
-.pill {
-  min-width: 0;
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
-.pill span {
-  display: none;
-}
-
-.pill strong {
-  display: block;
+  left: 43.3%;
+  top: 25%;
+  width: 19%;
+  height: 12%;
+  display: grid;
+  place-items: center;
   overflow: hidden;
-  color: #ffffff;
-  line-height: 1;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pill span {
-  color: #bfdbfe;
-  font-size: 10px;
+  color: #166534;
+  font-size: clamp(12px, 1.8vw, 18px);
   font-weight: 950;
   line-height: 1;
-}
-
-.stat-level {
-  position: absolute;
-  left: 61.4%;
-  top: 37%;
-  width: 7.5%;
-  height: 33%;
-  display: grid;
-  place-items: center;
-  clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
-  background:
-    linear-gradient(180deg, rgb(252 211 77 / 32%), rgb(120 53 15 / 28%)),
-    rgb(30 41 59 / 84%);
-  border: 1px solid rgb(252 211 77 / 58%);
-}
-
-.stat-level strong {
-  color: #fde047;
-  font-size: clamp(16px, 3vw, 28px);
-  text-shadow: 0 2px 8px rgb(0 0 0 / 78%);
-}
-
-.stat-shot {
-  position: absolute;
-  left: 69.6%;
-  top: 33%;
-  width: 7.6%;
-  height: 34%;
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  background: url("/game-assets/ai-generated/ui/cropped/hud-ammo-button.png") center / contain no-repeat;
-}
-
-.stat-shot strong {
-  color: #fff7ed;
-  font-size: clamp(9px, 1.35vw, 13px);
-  text-shadow: 0 2px 8px rgb(0 0 0 / 78%);
+  text-align: center;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 80%);
+  white-space: nowrap;
 }
 
 .hp-wrap,
 .progress-wrap {
   position: absolute;
-  left: 26%;
-  width: 34%;
+  left: 34.7%;
+  width: 36.4%;
   padding: 0;
 }
 
 .hp-wrap {
-  top: 28%;
+  top: 42.7%;
 }
 
 .progress-wrap {
-  top: 57%;
+  top: 60.3%;
 }
 
 .bar-top,
@@ -336,25 +270,28 @@ button {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  color: #e4f0ff;
-  font-size: clamp(8px, 1.15vw, 11px);
+  color: #166534;
+  font-size: clamp(8px, 1.05vw, 11px);
   font-weight: 900;
   line-height: 1.25;
 }
 
 .bar-top strong {
-  color: #fee2e2;
-  font-size: clamp(10px, 1.55vw, 14px);
+  color: #14532d;
+  font-size: clamp(9px, 1.35vw, 13px);
 }
 
 .hp-bar,
 .progress {
-  height: 10px;
+  height: clamp(7px, 1.18vw, 11px);
   margin-top: 2px;
   overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 12%);
+  border: 2px solid rgb(255 255 255 / 62%);
   border-radius: 999px;
-  background: rgb(2 6 23 / 42%);
+  background: rgb(22 101 52 / 20%);
+  box-shadow:
+    inset 0 2px 4px rgb(21 128 61 / 22%),
+    0 1px 0 rgb(255 255 255 / 48%);
 }
 
 .hp-bar > div,
@@ -366,13 +303,13 @@ button {
 }
 
 .hp-bar > div {
-  background: linear-gradient(90deg, #ef4444, #fb7185, #f97316);
-  box-shadow: 0 0 14px rgb(248 113 113 / 40%);
+  background: linear-gradient(90deg, #fb7185, #fb923c, #facc15);
+  box-shadow: 0 0 12px rgb(251 146 60 / 26%);
 }
 
 .progress > div {
-  background: linear-gradient(90deg, #22c55e, #a3e635, #facc15);
-  box-shadow: 0 0 12px rgb(34 197 94 / 28%);
+  background: linear-gradient(90deg, #22c55e, #86efac, #38bdf8);
+  box-shadow: 0 0 12px rgb(34 197 94 / 24%);
 }
 
 .boss-panel {
@@ -399,44 +336,36 @@ button {
 
 .game-actions {
   position: absolute;
-  left: 5.9%;
-  top: 26.5%;
+  left: 6.1%;
+  top: 34%;
   z-index: 2;
   display: flex;
-  gap: 2.4%;
+  gap: 4.5%;
   pointer-events: auto;
-  width: 19.4%;
+  width: 20.4%;
 }
 
 .game-actions button {
-  width: 47%;
+  position: relative;
+  width: 45%;
   aspect-ratio: 1;
   height: auto;
   border: 0;
-  border-radius: 12px;
-  color: #f8fbff;
+  border-radius: 50%;
+  color: #166534;
   background: transparent;
   box-shadow: none;
   cursor: pointer;
   font-size: 0;
   font-weight: 900;
-  backdrop-filter: blur(10px);
 }
 
 .game-actions button::before {
-  content: "";
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: center / contain no-repeat;
+  content: none;
 }
 
-.game-actions button:first-child::before {
-  background-image: url("/game-assets/optimized/ui/pause-button-256.png");
-}
-
-.game-actions button:nth-child(2)::before {
-  background-image: url("/game-assets/optimized/ui/restart-button-256.png");
+.game-actions button:nth-child(2)::after {
+  content: none;
 }
 
 .boss-top {
@@ -484,9 +413,9 @@ button {
 
 .skill-dock {
   position: absolute;
-  right: 3.6%;
-  top: 18%;
-  width: 12%;
+  right: 6.4%;
+  top: 24.8%;
+  width: 15.4%;
   aspect-ratio: 1;
   z-index: 3;
   pointer-events: auto;
@@ -510,42 +439,50 @@ button {
 
 .skill-button img {
   position: absolute;
-  inset: 8%;
-  width: 84%;
-  height: 84%;
+  inset: 18%;
+  width: 64%;
+  height: 64%;
   border-radius: 50%;
   object-fit: cover;
+  border: 0;
+  box-shadow: none;
 }
 
 .skill-button.is-locked img {
-  filter: grayscale(1) brightness(0.55);
+  filter: grayscale(1) brightness(0.84) contrast(0.92);
+}
+
+.skill-button.is-locked {
+  background: transparent;
+  box-shadow: none;
 }
 
 .skill-level {
   position: absolute;
   left: 50%;
-  bottom: -1px;
+  bottom: 5%;
   transform: translateX(-50%);
-  min-width: 48px;
-  padding: 2px 6px;
+  min-width: min(64px, 86%);
+  padding: 2px 6px 3px;
   border-radius: 999px;
-  color: #111827;
-  background: linear-gradient(180deg, #fde68a, #facc15);
-  box-shadow: 0 4px 10px rgb(0 0 0 / 42%);
-  font-size: 11px;
+  color: #075985;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 92%), rgb(224 242 254 / 94%));
+  box-shadow:
+    0 4px 10px rgb(14 116 144 / 20%),
+    inset 0 -2px 0 rgb(14 165 233 / 12%);
+  font-size: clamp(8px, 1vw, 10px);
   font-weight: 950;
   text-align: center;
 }
 
 .skill-button.is-locked .skill-level {
-  color: #d1d5db;
-  background: rgb(15 23 42 / 82%);
+  color: #475569;
+  background: rgb(248 250 252 / 88%);
 }
 
 .skill-button.is-ready {
-  box-shadow:
-    0 0 24px rgb(250 204 21 / 35%),
-    0 0 42px rgb(34 211 238 / 22%);
+  filter: drop-shadow(0 0 12px rgb(34 211 238 / 42%));
 }
 
 .skill-button.is-active {
@@ -558,7 +495,7 @@ button {
   right: 0;
   bottom: 0;
   height: 0%;
-  background: rgb(2 6 23 / 62%);
+  background: rgb(15 23 42 / 34%);
   transition: height 120ms linear;
 }
 
@@ -570,7 +507,7 @@ button {
   color: #ffffff;
   font-size: 24px;
   font-weight: 950;
-  text-shadow: 0 2px 10px rgb(0 0 0 / 80%);
+  text-shadow: 0 2px 10px rgb(14 116 144 / 70%);
 }
 
 .toast {
@@ -812,6 +749,29 @@ button {
 }
 
 @media (orientation: portrait) and (max-width: 420px) {
+  .hud-shell {
+    width: calc(100vw - 14px);
+    height: auto;
+  }
+
+  .game-actions {
+    left: 6.1%;
+    top: 34%;
+    gap: 4.5%;
+  }
+
+  .hp-wrap,
+  .progress-wrap {
+    left: 34.7%;
+    width: 36.4%;
+  }
+
+  .skill-dock {
+    right: 6.4%;
+    top: 24.8%;
+    width: 15.4%;
+  }
+
   .mobile-hint {
     width: 96px;
     height: 96px;
@@ -842,7 +802,7 @@ button {
 
   .boot-title,
   .boot-dock {
-    width: min(410px, 48vw);
+    width: min(460px, 50vw);
     margin: 0;
   }
 

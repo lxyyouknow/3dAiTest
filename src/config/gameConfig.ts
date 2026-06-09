@@ -1,5 +1,12 @@
-export type AppearanceSlot = "weapon" | "shoes" | "clothes" | "wings";
+export type AppearanceSlot = "weapon" | "shoes" | "clothes" | "wings" | "form";
 export type BulletStyle = "basic" | "weapon";
+export type ModelAnimationConfig = {
+  idle?: string;
+  run?: string;
+  attack?: string;
+  hit?: string;
+  death?: string;
+};
 
 export type PlayerLevelConfig = {
   level: number;
@@ -31,7 +38,16 @@ export type AppearanceUnlockConfig = {
   };
 };
 
-export type EnemyKind = "small" | "fast" | "strong" | "tank" | "elite" | "boss";
+export type EnemyKind =
+  | "small"
+  | "fast"
+  | "strong"
+  | "tank"
+  | "elite"
+  | "charger"
+  | "crusher"
+  | "phantom"
+  | "boss";
 
 export type EnemyConfig = {
   kind: EnemyKind;
@@ -202,9 +218,66 @@ export const GAMEPLAY_CONFIG = {
   expOrbSpeed: 14,
   bossUnlocksRequired: 9,
   bossSurvivalSeconds: 120,
-  survivalMaxEnemies: 70,
-  survivalSpawnInterval: 0.24,
-  survivalSpawnBatchSize: 8
+  survivalMaxEnemies: 105,
+  survivalSpawnInterval: 0.18,
+  survivalSpawnBatchSize: 12
+};
+
+export const ENVIRONMENT_CONFIG = {
+  ground: {
+    mobileTileWidth: 13.5,
+    desktopTileWidth: 15.5,
+    spacingXRatio: 0.88,
+    spacingZRatio: 0.8,
+    edgePaddingRatio: 0.9,
+    verticalScaleMultiplier: 0.015
+  },
+  props: {
+    tree: {
+      mobileCount: 8,
+      desktopCount: 12,
+      minWidth: 7.9,
+      randomWidth: 2.6,
+      radiusRatio: 0.32,
+      minSpawnRadius: 18,
+      placementAttempts: 40
+    },
+    lamp: {
+      mobileCount: 4,
+      desktopCount: 6,
+      minWidth: 4.4,
+      randomWidth: 1.4,
+      radiusRatio: 0.24,
+      minSpawnRadius: 16,
+      placementAttempts: 40
+    },
+    rock: {
+      mobileCount: 12,
+      desktopCount: 18,
+      minWidth: 1.8,
+      randomWidth: 4.8,
+      radiusRatio: 0.32,
+      minSpawnRadius: 10,
+      placementAttempts: 30
+    },
+    bush: {
+      mobileCount: 18,
+      desktopCount: 28,
+      minWidth: 1.5,
+      randomWidth: 1.7,
+      radiusRatio: 0.18,
+      minSpawnRadius: 8,
+      placementAttempts: 20
+    }
+  }
+};
+
+export const CAMERA_CONFIG = {
+  portraitOffset: { x: 0, y: 21, z: 19.5 },
+  landscapeOffset: { x: 0, y: 18, z: 20.5 },
+  portraitLookAtY: 1.4,
+  landscapeLookAtY: 1.2,
+  followLerp: 3.8
 };
 
 export const BOSS_ATTACK_CONFIG = {

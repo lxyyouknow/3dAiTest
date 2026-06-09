@@ -99,7 +99,10 @@ export class GameDataManager {
       fast: 0xa3e635,
       strong: 0xfb923c,
       tank: 0x8b5cf6,
-      elite: 0xef4444
+      elite: 0xef4444,
+      charger: 0xfacc15,
+      crusher: 0x334155,
+      phantom: 0x38bdf8
     };
     return {
       kind: row.kind,
