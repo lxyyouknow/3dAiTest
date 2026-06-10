@@ -14,6 +14,7 @@ import { GameDataManager, type s_equip_item, type s_skill_item } from "../game_d
 import type { s_boss_item } from "../game_data/s_boss";
 import type { s_role_lev_item } from "../game_data/s_role_lev";
 import { AppearanceSystem } from "./AppearanceSystem";
+import { AudioManager } from "./AudioManager";
 import { BossDeathEffect } from "./BossDeathEffect";
 import { BossFireball } from "./BossFireball";
 import { Bullet } from "./Bullet";
@@ -33,6 +34,30 @@ type GroundBounds = {
   minZ: number;
   maxZ: number;
 };
+
+type SkillEffect = {
+  group: THREE.Group;
+  position: THREE.Vector3;
+  velocity: THREE.Vector3;
+  radius: number;
+  damage: number;
+  soundImpact?: string;
+  fuse: number;
+  age: number;
+  duration: number;
+  exploded: boolean;
+  core: THREE.Object3D;
+  ring: THREE.Mesh;
+};
+
+type BlinkEffect = {
+  group: THREE.Group;
+  age: number;
+  duration: number;
+  parts: THREE.Mesh[];
+};
+
+const EMPTY_SKILL_ICON = "/game-assets/optimized/ui/skills/skill-empty-slot-256.png";
 
 type PreloadedModels = {
   tree?: THREE.Object3D;
@@ -70,6 +95,8 @@ export class Game {
   private bullets: Bullet[] = [];
   private bossFireballs: BossFireball[] = [];
   private bossDeathEffects: BossDeathEffect[] = [];
+  private skillEffects: SkillEffect[] = [];
+  private blinkEffects: BlinkEffect[] = [];
   private orbs: ExperienceOrb[] = [];
   private mapObstacles: MapObstacle[] = [];
   private groundBounds?: GroundBounds;
@@ -79,6 +106,7 @@ export class Game {
   private environmentGroup?: THREE.Group;
   private readonly modelCache = new Map<string, THREE.Object3D>();
   private readonly pendingModelLoads = new Map<string, Promise<THREE.Object3D>>();
+  private readonly audio: AudioManager;
   private playerModelRequestId = 0;
   private state: GameState = "playing";
   private paused = false;
@@ -101,6 +129,8 @@ export class Game {
   private bossAttackPool: BossAttackConfig[] = [];
   private playerFallActive = false;
   private playerFallTimer = 0;
+  private activeSkill?: s_skill_item;
+  private activeSkillCooldown = 0;
 
   private hud = {
     hp: document.createElement("strong"),
@@ -127,6 +157,7 @@ export class Game {
     preloadedModels: PreloadedModels = {}
   ) {
     this.root = root;
+    this.audio = new AudioManager(gameData);
     this.player = new Player(this.getLevelConfig(1));
     this.appearanceSystem = new AppearanceSystem(this.scene, this.player);
     this.bossAttackPool = this.createBossAttackPool();
@@ -143,6 +174,7 @@ export class Game {
     this.setupDom();
     this.setupScene();
     this.setupInput();
+    this.audio.start();
     this.resetGame();
     this.renderer.setAnimationLoop(() => this.tick());
   }
@@ -212,10 +244,10 @@ export class Game {
     this.hud.skillButton.addEventListener("pointerdown", (event) => {
       event.preventDefault();
       event.stopPropagation();
-      this.tryUseJumpSkill(true);
+      this.tryUseActiveSkill(true);
     });
-    this.hud.skillIcon.alt = "跳跃";
-    this.hud.skillIcon.src = "/game-assets/optimized/ui/skill-wing-jump-256.png";
+    this.hud.skillIcon.alt = "主动技能";
+    this.hud.skillIcon.src = EMPTY_SKILL_ICON;
     this.hud.skillLevel.className = "skill-level";
     this.hud.skillLevel.textContent = "未解锁";
     this.hud.skillCooldown.className = "skill-cooldown";
@@ -234,6 +266,7 @@ export class Game {
     this.pauseButton = document.createElement("button");
     this.pauseButton.type = "button";
     this.pauseButton.setAttribute("aria-label", "暂停");
+    this.pauseButton.dataset.state = "pause";
     this.pauseButton.textContent = "暂停";
     this.pauseButton.addEventListener("click", () => this.togglePause());
     this.restartButton = document.createElement("button");
@@ -292,7 +325,7 @@ export class Game {
       this.input.keys.add(event.key.toLowerCase());
       if (event.code === "Space") {
         event.preventDefault();
-        this.tryUseJumpSkill(false);
+        this.tryUseActiveSkill(false);
       }
       if (event.key.toLowerCase() === "r" && this.state !== "playing") {
         this.resetGame();
@@ -340,14 +373,17 @@ export class Game {
     this.bossAttackWave = 0;
     this.playerFallActive = false;
     this.playerFallTimer = 0;
+    this.activeSkill = undefined;
+    this.activeSkillCooldown = 0;
+    this.audio.playBgm("bgm_normal");
     this.hud.bossPanel.hidden = true;
     this.hud.bossHpBar.style.width = "0%";
     this.hud.skillButton.hidden = false;
     this.hud.skillButton.classList.add("is-locked");
     this.hud.skillButton.classList.remove("is-ready", "is-active");
-    this.hud.skillIcon.src = "/game-assets/optimized/ui/skill-wing-jump-256.png";
+    this.hud.skillIcon.src = EMPTY_SKILL_ICON;
     this.hud.skillLevel.textContent = "未解锁";
-    this.hud.skillCooldown.style.height = "0%";
+    this.hud.skillCooldown.style.transform = "scaleY(0)";
     this.hud.skillCooldownText.textContent = "";
     const roleLevel = this.gameData.getRoleLevel(1);
     this.player = new Player(this.getLevelConfig(1));
@@ -380,6 +416,12 @@ export class Game {
     for (const effect of this.bossDeathEffects) {
       this.scene.remove(effect.group);
     }
+    for (const effect of this.skillEffects) {
+      this.scene.remove(effect.group);
+    }
+    for (const effect of this.blinkEffects) {
+      this.scene.remove(effect.group);
+    }
     for (const orb of this.orbs) {
       this.scene.remove(orb.mesh);
     }
@@ -387,6 +429,8 @@ export class Game {
     this.bullets = [];
     this.bossFireballs = [];
     this.bossDeathEffects = [];
+    this.skillEffects = [];
+    this.blinkEffects = [];
     this.orbs = [];
   }
 
@@ -405,6 +449,7 @@ export class Game {
     this.damageToastCooldown = Math.max(0, this.damageToastCooldown - delta);
     this.playerHitCooldown = Math.max(0, this.playerHitCooldown - delta);
     this.screenDamageFlash = Math.max(0, this.screenDamageFlash - delta * 3.6);
+    this.activeSkillCooldown = Math.max(0, this.activeSkillCooldown - delta);
     if (!this.playerFallActive) {
       const attackTarget = this.findNearestEnemyInAttackRange();
       this.player.update(delta, move, GAMEPLAY_CONFIG.arenaRadius, !attackTarget);
@@ -434,6 +479,8 @@ export class Game {
       this.updateBullets(delta);
       this.updateBossAttacks(delta);
       this.updateBossFireballs(delta);
+      this.updateSkillEffects(delta);
+      this.updateBlinkEffects(delta);
       this.updateOrbs(delta);
       this.updateHud();
       this.updateDamageFlash();
@@ -442,6 +489,8 @@ export class Game {
 
     this.updatePlayerFallDeath(delta);
     this.appearanceSystem.update(delta);
+    this.updateSkillEffects(delta);
+    this.updateBlinkEffects(delta);
     this.updateCamera(delta);
     this.updateHud();
     this.updateDamageFlash();
@@ -527,6 +576,8 @@ export class Game {
         !this.player.isJumpInvincible()
       ) {
         this.player.takeDamage(enemy.config.attack);
+        this.audio.playSfx(enemy.config.soundAttack ?? "monster_contact");
+        this.audio.playSfx(this.player.levelConfig.soundHit ?? "hero_hit");
         this.triggerDamageFlash();
         this.playerHitCooldown = GAMEPLAY_CONFIG.contactDamageCooldown;
         enemy.contactCooldown = GAMEPLAY_CONFIG.contactDamageCooldown;
@@ -619,6 +670,7 @@ export class Game {
 
     this.player.faceTarget(target.group.position);
     this.player.playAttackAnimation();
+    this.audio.playSfx(this.player.levelConfig.soundAttack ?? "hero_attack_1", 0.85);
     const config = this.player.levelConfig;
     const origin = this.player.getFireOrigin();
     const targetCenter = target.group.position.clone();
@@ -657,6 +709,7 @@ export class Game {
           const distance = horizontalDistance(bullet.mesh.position, enemy.group.position);
           if (distance < enemy.config.radius + 0.42) {
             enemy.takeHit(bullet.damage);
+            this.audio.playSfx(enemy.config.soundHit ?? (enemy.isBoss ? "boss_hit" : "monster_hit_small"), enemy.isBoss ? 0.8 : 0.55);
             consumed = true;
             if (enemy.hp <= 0) {
               this.killEnemy(enemy, j);
@@ -696,6 +749,7 @@ export class Game {
 
   private fireBossAttack(boss: Enemy, attack: BossAttackConfig) {
     boss.playAttackAnimation();
+    this.audio.playSfx(this.gameData.getBoss().sound_attack || "boss_attack_fireball");
     const faceDirection = this.player.group.position.clone().sub(boss.group.position);
     faceDirection.y = 0;
     if (faceDirection.lengthSq() > 0.001) {
@@ -847,6 +901,7 @@ export class Game {
 
       if (hitPlayer) {
         this.player.takeDamage(fireball.damage);
+        this.audio.playSfx(this.player.levelConfig.soundHit ?? "hero_hit");
         this.triggerDamageFlash();
         this.playerHitCooldown = GAMEPLAY_CONFIG.contactDamageCooldown * 0.75;
         if (this.damageToastCooldown <= 0) {
@@ -868,6 +923,7 @@ export class Game {
 
   private startBossDeathSequence(position: THREE.Vector3) {
     this.state = "ending";
+    this.audio.playSfx(this.gameData.getBoss().sound_death || "boss_death");
     this.hud.bossPanel.hidden = true;
     this.hud.bossHpBar.style.width = "0%";
 
@@ -891,6 +947,8 @@ export class Game {
     }
 
     if (this.bossDeathEffects.length === 0) {
+      this.audio.stopBgm(450);
+      this.audio.playSfx("win");
       this.finish("won");
     }
   }
@@ -923,6 +981,7 @@ export class Game {
       return;
     }
 
+    this.audio.playSfx(enemy.config.soundDeath ?? "monster_death_small");
     const orb = new ExperienceOrb(deathPosition, enemy.config.exp);
     this.orbs.push(orb);
     this.scene.add(orb.mesh);
@@ -974,12 +1033,16 @@ export class Game {
     if (equip.bullet_style === "weapon") {
       this.bulletStyle = "weapon";
     }
-    if (skill?.skill_type === 10) {
-      this.player.unlockJump(skill.param1, skill.param2, skill.param3, skill.param4);
+    if (skill && skill.skill_type >= 10) {
+      this.activeSkill = skill;
+      this.activeSkillCooldown = 0;
       this.hud.skillIcon.src = this.getIconAssetUrl(skill.icon);
       this.hud.skillButton.hidden = false;
       this.hud.skillButton.classList.remove("is-locked");
       this.hud.skillLevel.textContent = `Lv.${this.getSkillLevel(skill.id)}`;
+    }
+    if (skill?.skill_type === 10) {
+      this.player.unlockJump(skill.param1, skill.param2, skill.param3, skill.param4);
     }
   }
 
@@ -1043,6 +1106,9 @@ export class Game {
     this.bossSpawned = true;
     this.spawnEnemy("boss");
     this.hud.bossPanel.hidden = false;
+    const boss = this.gameData.getBoss();
+    this.audio.playSfx(boss.sound_intro || "boss_intro");
+    this.audio.playBgm(boss.sound_bgm || "bgm_boss");
     this.toast("Boss 出现，会喷射火球，注意躲避");
   }
 
@@ -1235,12 +1301,19 @@ export class Game {
       return;
     }
     this.paused = !this.paused;
+    if (this.paused) {
+      this.audio.pauseAll();
+    } else {
+      this.audio.resumeAll();
+    }
     this.updatePauseButton();
   }
 
   private updatePauseButton() {
     if (this.pauseButton) {
-      this.pauseButton.textContent = this.paused ? "继续" : "暂停";
+      this.pauseButton.textContent = this.paused ? "开始" : "暂停";
+      this.pauseButton.setAttribute("aria-label", this.paused ? "开始" : "暂停");
+      this.pauseButton.dataset.state = this.paused ? "play" : "pause";
     }
   }
 
@@ -1286,40 +1359,306 @@ export class Game {
   }
 
   private updateSkillHud() {
-    const jump = this.player.getJumpCooldownState();
+    const skill = this.activeSkill;
     this.hud.skillButton.hidden = false;
-    this.hud.skillButton.classList.toggle("is-locked", !jump.unlocked);
-    if (!jump.unlocked) {
-      this.hud.skillCooldown.style.height = "0%";
+    this.hud.skillButton.classList.toggle("is-locked", !skill);
+    if (!skill) {
+      this.hud.skillIcon.src = EMPTY_SKILL_ICON;
+      this.hud.skillLevel.textContent = "未解锁";
+      this.hud.skillCooldown.style.transform = "scaleY(0)";
       this.hud.skillCooldownText.textContent = "";
+      this.hud.skillButton.classList.remove("is-ready", "is-active");
       return;
     }
-    const cooldownPercent = jump.duration > 0 ? (jump.remaining / jump.duration) * 100 : 0;
-    this.hud.skillCooldown.style.height = `${Math.max(0, Math.min(100, cooldownPercent))}%`;
-    this.hud.skillCooldownText.textContent = jump.remaining > 0 ? `${Math.ceil(jump.remaining)}` : "";
-    this.hud.skillButton.classList.toggle("is-ready", jump.remaining <= 0);
-    this.hud.skillButton.classList.toggle("is-active", jump.active);
+    const cooldown = this.getActiveSkillCooldownState(skill);
+    this.hud.skillLevel.textContent = `Lv.${this.getSkillLevel(skill.id)}`;
+    const cooldownPercent = cooldown.duration > 0 ? (cooldown.remaining / cooldown.duration) * 100 : 0;
+    this.hud.skillCooldown.style.transform = `scaleY(${Math.max(0, Math.min(1, cooldownPercent / 100))})`;
+    this.hud.skillCooldownText.textContent = cooldown.remaining > 0 ? `${Math.ceil(cooldown.remaining)}` : "";
+    this.hud.skillButton.classList.toggle("is-ready", cooldown.remaining <= 0);
+    this.hud.skillButton.classList.toggle("is-active", cooldown.active);
   }
 
-  private tryUseJumpSkill(showLockedTip: boolean) {
+  private tryUseActiveSkill(showLockedTip: boolean) {
     if (this.state !== "playing" || this.paused) {
       return;
     }
-    const jump = this.player.getJumpCooldownState();
-    if (!jump.unlocked) {
+    const skill = this.activeSkill;
+    if (!skill) {
       if (showLockedTip) {
-        this.toast("解锁翅膀后可使用跳跃");
+        this.toast("升级后解锁主动技能");
       }
       return;
     }
-    if (jump.remaining > 0) {
+    const cooldown = this.getActiveSkillCooldownState(skill);
+    if (cooldown.remaining > 0) {
       if (showLockedTip) {
-        this.toast(`技能冷却中 ${Math.ceil(jump.remaining)}s`);
+        this.toast(`技能冷却中 ${Math.ceil(cooldown.remaining)}s`);
       }
       return;
     }
-    if (this.player.tryJump()) {
-      this.toast("跳跃闪避");
+    if (skill.skill_type === 10 && this.player.tryJump()) {
+      this.audio.playSfx(skill.sound_cast || "skill_jump_cast");
+      this.toast(skill.name);
+      return;
+    }
+    if (skill.skill_type === 20) {
+      this.castBombSkill(skill);
+      return;
+    }
+    if (skill.skill_type === 30) {
+      this.castBlinkBombSkill(skill);
+      return;
+    }
+  }
+
+  private getActiveSkillCooldownState(skill: s_skill_item) {
+    if (skill.skill_type === 10) {
+      const jump = this.player.getJumpCooldownState();
+      return {
+        remaining: jump.remaining,
+        duration: jump.duration,
+        active: jump.active
+      };
+    }
+    return {
+      remaining: this.activeSkillCooldown,
+      duration: this.getSkillCooldown(skill),
+      active: false
+    };
+  }
+
+  private getSkillCooldown(skill: s_skill_item) {
+    if (skill.skill_type === 10) {
+      return skill.param3;
+    }
+    if (skill.skill_type === 20) {
+      return skill.param3;
+    }
+    if (skill.skill_type === 30) {
+      return skill.param4;
+    }
+    return 0;
+  }
+
+  private castBombSkill(skill: s_skill_item) {
+    const direction = this.getActiveSkillDirection();
+    const position = this.player.group.position.clone().addScaledVector(direction, 0.9);
+    position.y = 0.24;
+    const velocity = direction.clone().multiplyScalar(10.8);
+    this.audio.playSfx(skill.sound_cast || "skill_bomb_cast");
+    this.spawnSkillBomb(position, skill.param1, skill.param2, skill.param4, skill.sound_impact, velocity);
+    this.activeSkillCooldown = this.getSkillCooldown(skill);
+    this.toast(skill.name);
+  }
+
+  private castBlinkBombSkill(skill: s_skill_item) {
+    const direction = this.getActiveSkillDirection();
+    const startPosition = this.player.group.position.clone();
+    const bombPosition = this.player.group.position.clone();
+    bombPosition.y = 0.18;
+    this.audio.playSfx(skill.sound_cast || "skill_blink_cast");
+    this.spawnSkillBomb(bombPosition, skill.param2, skill.param3, 1, skill.sound_impact);
+    this.player.group.position.addScaledVector(direction, skill.param1);
+    this.resolveObstacleCollision(this.player.group.position, 0.72);
+    this.spawnBlinkTrail(startPosition, this.player.group.position.clone());
+    this.activeSkillCooldown = this.getSkillCooldown(skill);
+    this.toast(skill.name);
+  }
+
+  private getActiveSkillDirection() {
+    const move = this.getMoveVector();
+    if (move.lengthSq() > 0.01) {
+      return new THREE.Vector3(move.x, 0, move.y).normalize();
+    }
+    return new THREE.Vector3(0, 0, 1).applyQuaternion(this.player.group.quaternion).normalize();
+  }
+
+  private spawnSkillBomb(
+    position: THREE.Vector3,
+    damage: number,
+    radius: number,
+    fuse: number,
+    soundImpact?: string,
+    velocity = new THREE.Vector3()
+  ) {
+    const group = new THREE.Group();
+    group.position.copy(position);
+
+    const core = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.48, 1),
+      new THREE.MeshStandardMaterial({
+        color: 0x67e8f9,
+        emissive: 0x0891b2,
+        emissiveIntensity: 1.1,
+        roughness: 0.22,
+        metalness: 0.08
+      })
+    );
+    core.position.y = 0.42;
+    core.castShadow = true;
+
+    const cap = new THREE.Mesh(
+      new THREE.TorusGeometry(0.46, 0.045, 8, 28),
+      new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        emissive: 0xa16207,
+        emissiveIntensity: 0.45,
+        roughness: 0.26,
+        metalness: 0.12
+      })
+    );
+    cap.rotation.x = Math.PI / 2;
+    cap.position.y = 0.42;
+
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(1, 0.08, 8, 80),
+      new THREE.MeshBasicMaterial({
+        color: 0x7dd3fc,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false
+      })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.08;
+    ring.scale.setScalar(0.2);
+
+    const warning = new THREE.Mesh(
+      new THREE.RingGeometry(0.78, 0.9, 64),
+      new THREE.MeshBasicMaterial({
+        color: 0xfef08a,
+        transparent: true,
+        opacity: 0.38,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      })
+    );
+    warning.rotation.x = -Math.PI / 2;
+    warning.position.y = 0.045;
+
+    group.add(core, cap, ring, warning);
+    this.skillEffects.push({
+      group,
+      position: position.clone(),
+      velocity: velocity.clone(),
+      radius,
+      damage,
+      soundImpact,
+      fuse: Math.max(0.05, fuse),
+      age: 0,
+      duration: Math.max(0.56, fuse + 0.42),
+      exploded: false,
+      core,
+      ring
+    });
+    this.scene.add(group);
+  }
+
+  private updateSkillEffects(delta: number) {
+    for (let i = this.skillEffects.length - 1; i >= 0; i -= 1) {
+      const effect = this.skillEffects[i];
+      effect.age += delta;
+
+      if (!effect.exploded) {
+        effect.group.position.addScaledVector(effect.velocity, delta);
+        effect.velocity.multiplyScalar(Math.pow(0.42, delta));
+        effect.position.copy(effect.group.position);
+        effect.core.rotation.y += delta * 6;
+        effect.core.rotation.x += delta * 3.5;
+        const charge = Math.min(1, effect.age / effect.fuse);
+        effect.core.position.y = 0.42 + Math.sin(effect.age * Math.PI * 2.2) * 0.16 + charge * 0.22;
+        effect.core.scale.setScalar(1 + Math.sin(effect.age * 18) * 0.08 + charge * 0.32);
+        if (effect.age >= effect.fuse) {
+          effect.exploded = true;
+          effect.core.visible = false;
+          this.audio.playSfx(effect.soundImpact || "skill_bomb_impact");
+          this.applySkillBombDamage(effect);
+        }
+      }
+
+      if (effect.exploded) {
+        const progress = Math.min(1, (effect.age - effect.fuse) / Math.max(0.001, effect.duration - effect.fuse));
+        effect.ring.scale.setScalar(THREE.MathUtils.lerp(0.2, effect.radius * 1.08, progress));
+        const material = effect.ring.material;
+        if (material instanceof THREE.MeshBasicMaterial) {
+          material.opacity = Math.max(0, 0.92 * (1 - progress));
+        }
+      }
+
+      if (effect.age >= effect.duration) {
+        this.scene.remove(effect.group);
+        this.skillEffects.splice(i, 1);
+      }
+    }
+  }
+
+  private spawnBlinkTrail(from: THREE.Vector3, to: THREE.Vector3) {
+    const group = new THREE.Group();
+    const parts: THREE.Mesh[] = [];
+    const count = 6;
+    for (let i = 0; i < count; i += 1) {
+      const progress = i / (count - 1);
+      const position = from.clone().lerp(to, progress);
+      const ghost = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(0.48 + progress * 0.16, 1),
+        new THREE.MeshBasicMaterial({
+          color: progress > 0.72 ? 0xfef08a : 0x67e8f9,
+          transparent: true,
+          opacity: 0.52 * (1 - progress * 0.45),
+          depthWrite: false
+        })
+      );
+      ghost.position.set(position.x, 0.92 + progress * 0.18, position.z);
+      ghost.scale.set(0.8 + progress * 0.5, 1.15, 0.8 + progress * 0.5);
+      parts.push(ghost);
+      group.add(ghost);
+    }
+
+    const startRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.9, 0.05, 8, 48),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72, depthWrite: false })
+    );
+    startRing.rotation.x = Math.PI / 2;
+    startRing.position.set(from.x, 0.08, from.z);
+    const endRing = startRing.clone();
+    endRing.position.set(to.x, 0.08, to.z);
+    parts.push(startRing, endRing);
+    group.add(startRing, endRing);
+
+    this.blinkEffects.push({ group, age: 0, duration: 0.36, parts });
+    this.scene.add(group);
+  }
+
+  private updateBlinkEffects(delta: number) {
+    for (let i = this.blinkEffects.length - 1; i >= 0; i -= 1) {
+      const effect = this.blinkEffects[i];
+      effect.age += delta;
+      const progress = Math.min(1, effect.age / effect.duration);
+      for (const part of effect.parts) {
+        part.scale.multiplyScalar(1 + delta * 1.6);
+        const material = part.material;
+        if (material instanceof THREE.MeshBasicMaterial) {
+          material.opacity = Math.max(0, material.opacity * (1 - progress * 0.18) - delta * 1.1);
+        }
+      }
+      if (progress >= 1) {
+        this.scene.remove(effect.group);
+        this.blinkEffects.splice(i, 1);
+      }
+    }
+  }
+
+  private applySkillBombDamage(effect: SkillEffect) {
+    for (let i = this.enemies.length - 1; i >= 0; i -= 1) {
+      const enemy = this.enemies[i];
+      if (horizontalDistance(effect.position, enemy.group.position) > effect.radius + enemy.config.radius) {
+        continue;
+      }
+      enemy.takeHit(effect.damage);
+      if (enemy.hp <= 0) {
+        this.killEnemy(enemy, i);
+      }
     }
   }
 
@@ -1352,7 +1691,12 @@ export class Game {
     }
     this.paused = false;
     this.hideUnlockOverlay();
+    this.audio.resumeAll();
     this.updatePauseButton();
+    if (state === "lost") {
+      this.audio.stopBgm(350);
+      this.audio.playSfx(this.player.levelConfig.soundDeath ?? "lose");
+    }
     this.state = state;
     this.showOverlay(state);
   }
@@ -1387,6 +1731,7 @@ export class Game {
     this.hideUnlockOverlay();
     this.paused = true;
     this.unlockOverlayOpen = true;
+    this.audio.pauseAll();
     this.updatePauseButton();
 
     const overlay = document.createElement("div");
@@ -1414,6 +1759,7 @@ export class Game {
       () => {
         this.hideUnlockOverlay();
         this.paused = false;
+        this.audio.resumeAll();
         this.updatePauseButton();
       },
       { once: true }
@@ -1584,10 +1930,6 @@ export class Game {
         const offsetX = row % 2 === 0 ? 0 : spacingX * 0.5;
         const x = col * spacingX + offsetX;
         const z = row * spacingZ;
-        const distance = Math.sqrt(x * x + z * z);
-        if (distance > GAMEPLAY_CONFIG.arenaRadius + tileRadius * groundConfig.edgePaddingRatio) {
-          continue;
-        }
         const tile = this.createModelInstance(source, {
           position: new THREE.Vector3(x, -0.05, z),
           targetWidth: tileWidth,

@@ -14,6 +14,9 @@ export class s_monster_item extends HGDataBase {
   public get min_level(): number { return this.num(9); }
   public get skill_id(): number { return this.num(10); }
   public get desc(): string { return this.str(11); }
+  public get sound_attack(): string { return this.str(12); }
+  public get sound_hit(): string { return this.str(13); }
+  public get sound_death(): string { return this.str(14); }
 }
 
 export class s_monster extends HGTable<s_monster_item> {

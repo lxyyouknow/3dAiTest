@@ -17,6 +17,9 @@ export type PlayerLevelConfig = {
   bulletSpeed: number;
   moveSpeed: number;
   expToNext: number;
+  soundAttack?: string;
+  soundHit?: string;
+  soundDeath?: string;
 };
 
 export type AppearanceUnlockConfig = {
@@ -59,6 +62,9 @@ export type EnemyConfig = {
   spawnWeight: number;
   attack: number;
   skillId: number;
+  soundAttack?: string;
+  soundHit?: string;
+  soundDeath?: string;
 };
 
 export type BossAttackType = "fan" | "circle" | "aimed" | "spiral" | "rain";
@@ -205,22 +211,22 @@ export const ENEMY_CONFIGS: Partial<Record<EnemyKind, EnemyConfig>> = {
 };
 
 export const GAMEPLAY_CONFIG = {
-  arenaRadius: 54,
-  spawnRadius: 49,
-  initialEnemyCount: 4,
-  maxEnemies: 9,
-  levelEnemyIncrease: 5,
-  spawnInterval: 0.78,
-  spawnBatchSize: 1,
+  arenaRadius: 62,
+  spawnRadius: 56,
+  initialEnemyCount: 8,
+  maxEnemies: 18,
+  levelEnemyIncrease: 7,
+  spawnInterval: 0.55,
+  spawnBatchSize: 2,
   levelSpawnBatchIncreaseEvery: 2,
   attackRange: 18,
   contactDamageCooldown: 1,
   expOrbSpeed: 14,
   bossUnlocksRequired: 9,
   bossSurvivalSeconds: 120,
-  survivalMaxEnemies: 105,
-  survivalSpawnInterval: 0.18,
-  survivalSpawnBatchSize: 12
+  survivalMaxEnemies: 145,
+  survivalSpawnInterval: 0.14,
+  survivalSpawnBatchSize: 16
 };
 
 export const ENVIRONMENT_CONFIG = {
@@ -273,10 +279,10 @@ export const ENVIRONMENT_CONFIG = {
 };
 
 export const CAMERA_CONFIG = {
-  portraitOffset: { x: 0, y: 21, z: 19.5 },
-  landscapeOffset: { x: 0, y: 18, z: 20.5 },
-  portraitLookAtY: 1.4,
-  landscapeLookAtY: 1.2,
+  portraitOffset: { x: 0, y: 17.8, z: 21.2 },
+  landscapeOffset: { x: 0, y: 15.5, z: 22.2 },
+  portraitLookAtY: 0.95,
+  landscapeLookAtY: 0.9,
   followLerp: 3.8
 };
 

@@ -1,0 +1,37 @@
+{
+  "_fields": [
+    "id",
+    "key",
+    "category",
+    "url",
+    "volume",
+    "loop",
+    "fade_ms",
+    "fallback"
+  ],
+  "s_audio": [
+    [1, "bgm_normal", "bgm", "/game-assets/audio/bgm/bgm_normal_loop.wav", 0.22, 1, 700, "field"],
+    [2, "bgm_boss", "bgm", "/game-assets/audio/bgm/bgm_boss_loop.wav", 0.28, 1, 650, "boss"],
+    [3, "boss_intro", "sfx", "/game-assets/audio/sfx/system/boss_intro.wav", 0.48, 0, 0, "boss_intro"],
+    [4, "win", "sfx", "/game-assets/audio/sfx/system/win.wav", 0.42, 0, 0, "win"],
+    [5, "lose", "sfx", "/game-assets/audio/sfx/system/lose.wav", 0.38, 0, 0, "lose"],
+    [101, "hero_attack_1", "sfx", "/game-assets/audio/sfx/hero/hero_attack_1.wav", 0.18, 0, 0, "shoot_light"],
+    [102, "hero_attack_2", "sfx", "/game-assets/audio/sfx/hero/hero_attack_2.wav", 0.2, 0, 0, "shoot_mid"],
+    [103, "hero_attack_3", "sfx", "/game-assets/audio/sfx/hero/hero_attack_3.wav", 0.22, 0, 0, "shoot_heavy"],
+    [104, "hero_attack_4", "sfx", "/game-assets/audio/sfx/hero/hero_attack_4.wav", 0.24, 0, 0, "shoot_crystal"],
+    [111, "hero_hit", "sfx", "/game-assets/audio/sfx/hero/hero_hit.wav", 0.35, 0, 0, "hero_hit"],
+    [112, "hero_death", "sfx", "/game-assets/audio/sfx/hero/hero_death.wav", 0.42, 0, 0, "lose"],
+    [201, "monster_hit_small", "sfx", "/game-assets/audio/sfx/monster/monster_hit_small.wav", 0.22, 0, 0, "hit_small"],
+    [202, "monster_hit_heavy", "sfx", "/game-assets/audio/sfx/monster/monster_hit_heavy.wav", 0.26, 0, 0, "hit_heavy"],
+    [211, "monster_death_small", "sfx", "/game-assets/audio/sfx/monster/monster_death_small.wav", 0.28, 0, 0, "pop_death"],
+    [212, "monster_death_heavy", "sfx", "/game-assets/audio/sfx/monster/monster_death_heavy.wav", 0.32, 0, 0, "heavy_death"],
+    [221, "monster_contact", "sfx", "/game-assets/audio/sfx/monster/monster_contact.wav", 0.22, 0, 0, "contact"],
+    [301, "boss_attack_fireball", "sfx", "/game-assets/audio/sfx/boss/boss_attack_fireball.wav", 0.34, 0, 0, "boss_fire"],
+    [302, "boss_hit", "sfx", "/game-assets/audio/sfx/boss/boss_hit.wav", 0.28, 0, 0, "boss_hit"],
+    [303, "boss_death", "sfx", "/game-assets/audio/sfx/boss/boss_death.wav", 0.5, 0, 0, "boss_death"],
+    [401, "skill_jump_cast", "sfx", "/game-assets/audio/sfx/skill/skill_jump_cast.wav", 0.35, 0, 0, "skill_jump"],
+    [402, "skill_bomb_cast", "sfx", "/game-assets/audio/sfx/skill/skill_bomb_cast.wav", 0.34, 0, 0, "skill_bomb_cast"],
+    [403, "skill_bomb_impact", "sfx", "/game-assets/audio/sfx/skill/skill_bomb_impact.wav", 0.42, 0, 0, "skill_bomb_impact"],
+    [404, "skill_blink_cast", "sfx", "/game-assets/audio/sfx/skill/skill_blink_cast.wav", 0.38, 0, 0, "skill_blink"]
+  ]
+}

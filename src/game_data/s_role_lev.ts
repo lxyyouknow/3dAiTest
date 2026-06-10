@@ -19,6 +19,9 @@ export class s_role_lev_item extends HGDataBase {
   public get anim_attack(): string { return this.str(15); }
   public get anim_hit(): string { return this.str(16); }
   public get anim_death(): string { return this.str(17); }
+  public get sound_attack(): string { return this.str(18); }
+  public get sound_hit(): string { return this.str(19); }
+  public get sound_death(): string { return this.str(20); }
 }
 
 export class s_role_lev extends HGTable<s_role_lev_item> {

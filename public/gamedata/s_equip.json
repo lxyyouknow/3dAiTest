@@ -15,10 +15,10 @@
     "icon"
   ],
   "s_equip": [
-    [4001, "星羽滑翔翼", 4, 0, 0, 0, 0, 0, 0, 5001, "basic", "激活短距离跳跃，翅膀外形变为星羽", "/game-assets/ai-generated/equipment/wings-golden-fantasy-pair.png"],
-    [4002, "虹光推进翼", 4, 0, 0, 0, 0, 0, 0, 5003, "basic", "升级为长距离跳跃，翅膀外形更华丽", "/game-assets/ai-generated/equipment/wings-golden-fantasy-pair.png"],
-    [5001, "青瓷核心", 5, 0, 0, 0, 0.02, 0.4, 5, 0, "weapon", "外形进化一阶：能量核心展开，攻击范围和移速提升", "/game-assets/ai-generated/characters/hero-basic-lowpoly.png"],
-    [5002, "星蓝核心", 5, 1, 5, 1, 0.04, 0.6, 6, 0, "weapon", "外形进化二阶：护盾外壳成型，攻击、生命和防御提升", "/game-assets/ai-generated/characters/hero-basic-lowpoly.png"],
-    [5003, "虹金核心", 5, 2, 8, 2, 0.06, 0.8, 8, 0, "weapon", "外形进化三阶：终极卡通核心，火力和生存能力大幅提升", "/game-assets/ai-generated/characters/hero-basic-lowpoly.png"]
+    [4001, "星羽滑翔翼", 4, 0, 0, 0, 0, 0.6, 0, 0, "basic", "翅膀属性强化，移动速度提升", "/game-assets/ai-generated/equipment/wings-golden-fantasy-pair.png"],
+    [4002, "虹光推进翼", 4, 0, 0, 0, 0, 1.0, 0, 0, "basic", "终极翅膀属性强化，移动速度进一步提升", "/game-assets/ai-generated/equipment/wings-golden-fantasy-pair.png"],
+    [5001, "青瓷核心", 5, 0, 0, 0, 0.02, 0.4, 5, 5001, "weapon", "外形进化一阶：解锁主动技能晶翼跃迁", "/game-assets/ai-generated/characters/hero-basic-lowpoly.png"],
+    [5002, "星蓝核心", 5, 1, 1, 0, 0.04, 0.6, 6, 5002, "weapon", "外形进化二阶：主动技能进化为晶核炸弹", "/game-assets/ai-generated/characters/hero-basic-lowpoly.png"],
+    [5003, "虹金核心", 5, 2, 1, 1, 0.06, 0.8, 8, 5003, "weapon", "外形进化三阶：主动技能进化为闪爆跃迁", "/game-assets/ai-generated/characters/hero-basic-lowpoly.png"]
   ]
 }

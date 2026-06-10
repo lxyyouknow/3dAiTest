@@ -25,7 +25,11 @@ const BOOT_ASSETS = [
   "/game-assets/placeholders/enemy-small.svg",
   "/game-assets/placeholders/enemy-strong.svg",
   "/game-assets/placeholders/boss.svg",
-  "/game-assets/optimized/ui/skill-wing-jump-256.png",
+  "/game-assets/optimized/ui/skills/skill-empty-slot-256.png",
+  "/game-assets/optimized/ui/skills/skill-crystal-jump-256.png",
+  "/game-assets/optimized/ui/skills/skill-crystal-bomb-256.png",
+  "/game-assets/optimized/ui/skills/skill-blink-bomb-256.png",
+  "/game-assets/optimized/ui/frames/skill-slot-mint-frame-512.png",
   "/game-assets/optimized/ui/hud-panel.png"
 ];
 
@@ -36,10 +40,37 @@ const BOOT_MODELS = [
   { key: "bush", url: "/game-assets/models/environment/props/bush.glb" },
   { key: "lamp", url: "/game-assets/models/environment/props/lamp.glb" }
 ] as const;
+
+const BOOT_AUDIO = [
+  "/game-assets/audio/bgm/bgm_normal_loop.wav",
+  "/game-assets/audio/bgm/bgm_boss_loop.wav",
+  "/game-assets/audio/sfx/system/boss_intro.wav",
+  "/game-assets/audio/sfx/system/win.wav",
+  "/game-assets/audio/sfx/system/lose.wav",
+  "/game-assets/audio/sfx/hero/hero_attack_1.wav",
+  "/game-assets/audio/sfx/hero/hero_attack_2.wav",
+  "/game-assets/audio/sfx/hero/hero_attack_3.wav",
+  "/game-assets/audio/sfx/hero/hero_attack_4.wav",
+  "/game-assets/audio/sfx/hero/hero_hit.wav",
+  "/game-assets/audio/sfx/hero/hero_death.wav",
+  "/game-assets/audio/sfx/monster/monster_hit_small.wav",
+  "/game-assets/audio/sfx/monster/monster_hit_heavy.wav",
+  "/game-assets/audio/sfx/monster/monster_death_small.wav",
+  "/game-assets/audio/sfx/monster/monster_death_heavy.wav",
+  "/game-assets/audio/sfx/monster/monster_contact.wav",
+  "/game-assets/audio/sfx/boss/boss_attack_fireball.wav",
+  "/game-assets/audio/sfx/boss/boss_hit.wav",
+  "/game-assets/audio/sfx/boss/boss_death.wav",
+  "/game-assets/audio/sfx/skill/skill_jump_cast.wav",
+  "/game-assets/audio/sfx/skill/skill_bomb_cast.wav",
+  "/game-assets/audio/sfx/skill/skill_bomb_impact.wav",
+  "/game-assets/audio/sfx/skill/skill_blink_cast.wav"
+] as const;
+
 type BootModelKey = (typeof BOOT_MODELS)[number]["key"];
 type PreloadedModels = Partial<Record<BootModelKey, THREE.Object3D>>;
 
-const BOOT_TOTAL = BOOT_ASSETS.length + BOOT_MODELS.length + CFG_TABLE_URLS.length;
+const BOOT_TOTAL = BOOT_ASSETS.length + BOOT_MODELS.length + BOOT_AUDIO.length + CFG_TABLE_URLS.length;
 
 void showBootScreen(app);
 
@@ -79,9 +110,10 @@ async function showBootScreen(root: HTMLDivElement) {
   try {
     let loadedImages = 0;
     let loadedModels = 0;
+    let loadedAudio = 0;
     let loadedTables = 0;
     const updateProgress = () => {
-      const percent = `${Math.round(((loadedImages + loadedModels + loadedTables) / BOOT_TOTAL) * 100)}%`;
+      const percent = `${Math.round(((loadedImages + loadedModels + loadedAudio + loadedTables) / BOOT_TOTAL) * 100)}%`;
       progressText.textContent = percent;
       progressBar.style.width = percent;
     };
@@ -93,6 +125,10 @@ async function showBootScreen(root: HTMLDivElement) {
       }),
       preloadModels(BOOT_MODELS, (loaded) => {
         loadedModels = loaded;
+        updateProgress();
+      }),
+      preloadFiles(BOOT_AUDIO, (loaded) => {
+        loadedAudio = loaded;
         updateProgress();
       }),
       gameData.load((progress) => {
@@ -155,4 +191,19 @@ async function preloadModels(
     })
   );
   return Object.fromEntries(entries) as PreloadedModels;
+}
+
+async function preloadFiles(urls: readonly string[], onProgress: (loadedCount: number) => void) {
+  let loaded = 0;
+  await Promise.all(
+    urls.map(async (url) => {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Unable to load ${url}`);
+      }
+      await response.arrayBuffer();
+      loaded += 1;
+      onProgress(loaded);
+    })
+  );
 }

@@ -9,6 +9,7 @@ import { s_equip, type s_equip_item } from "./s_equip";
 import { s_monster, type s_monster_item } from "./s_monster";
 import { s_role_lev, type s_role_lev_item } from "./s_role_lev";
 import { s_skill, type s_skill_item } from "./s_skill";
+import { s_audio, type s_audio_item } from "./s_audio";
 
 type TablePayload = Record<string, unknown[][]>;
 
@@ -18,7 +19,8 @@ export const CFG_TABLE_URLS = [
   "/gamedata/s_skill.json",
   "/gamedata/s_monster.json",
   "/gamedata/s_boss.json",
-  "/gamedata/s_boss_attack.json"
+  "/gamedata/s_boss_attack.json",
+  "/gamedata/s_audio.json"
 ];
 
 export class GameDataManager {
@@ -28,6 +30,7 @@ export class GameDataManager {
   monster!: s_monster;
   boss!: s_boss;
   bossAttack!: s_boss_attack;
+  audio!: s_audio;
 
   async load(onProgress: (progress: number) => void) {
     let loaded = 0;
@@ -42,13 +45,14 @@ export class GameDataManager {
       return json;
     };
 
-    const [roleLev, equip, skill, monster, boss, bossAttack] = await Promise.all(CFG_TABLE_URLS.map(loadJson));
+    const [roleLev, equip, skill, monster, boss, bossAttack, audio] = await Promise.all(CFG_TABLE_URLS.map(loadJson));
     this.roleLev = new s_role_lev(roleLev.s_role_lev);
     this.equip = new s_equip(equip.s_equip);
     this.skill = new s_skill(skill.s_skill);
     this.monster = new s_monster(monster.s_monster);
     this.boss = new s_boss(boss.s_boss);
     this.bossAttack = new s_boss_attack(bossAttack.s_boss_attack);
+    this.audio = new s_audio(audio.s_audio);
     onProgress(1);
   }
 
@@ -66,6 +70,10 @@ export class GameDataManager {
 
   getSkill(id: number) {
     return id > 0 ? this.skill.get(id) : undefined;
+  }
+
+  getAudio(key: string) {
+    return key ? this.audio.getByKey(key) : undefined;
   }
 
   getBoss(id = 9001) {
@@ -89,7 +97,10 @@ export class GameDataManager {
       fireInterval: row.fire_interval,
       bulletSpeed: row.bullet_speed,
       moveSpeed: row.move_speed,
-      expToNext: row.exp_to_next
+      expToNext: row.exp_to_next,
+      soundAttack: row.sound_attack,
+      soundHit: row.sound_hit,
+      soundDeath: row.sound_death
     };
   }
 
@@ -113,7 +124,10 @@ export class GameDataManager {
       color: colorByKind[row.kind] ?? 0x5eead4,
       spawnWeight: row.spawn_weight,
       attack: row.atk,
-      skillId: row.skill_id
+      skillId: row.skill_id,
+      soundAttack: row.sound_attack,
+      soundHit: row.sound_hit,
+      soundDeath: row.sound_death
     };
   }
 
@@ -127,7 +141,10 @@ export class GameDataManager {
       color: 0xdc2626,
       spawnWeight: 0,
       attack: row.atk,
-      skillId: row.skill_id
+      skillId: row.skill_id,
+      soundAttack: row.sound_attack,
+      soundHit: row.sound_hit,
+      soundDeath: row.sound_death
     };
   }
 
@@ -156,4 +173,4 @@ export class GameDataManager {
   }
 }
 
-export type { s_equip_item, s_skill_item };
+export type { s_equip_item, s_skill_item, s_audio_item };

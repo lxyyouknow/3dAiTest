@@ -23,6 +23,11 @@ export class s_boss_item extends HGDataBase {
   public get anim_attack(): string { return this.str(14); }
   public get anim_hit(): string { return this.str(15); }
   public get anim_death(): string { return this.str(16); }
+  public get sound_bgm(): string { return this.str(17); }
+  public get sound_intro(): string { return this.str(18); }
+  public get sound_attack(): string { return this.str(19); }
+  public get sound_hit(): string { return this.str(20); }
+  public get sound_death(): string { return this.str(21); }
 }
 
 export class s_boss extends HGTable<s_boss_item> {

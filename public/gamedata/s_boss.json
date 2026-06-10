@@ -16,9 +16,14 @@
     "anim_run",
     "anim_attack",
     "anim_hit",
-    "anim_death"
+    "anim_death",
+    "sound_bgm",
+    "sound_intro",
+    "sound_attack",
+    "sound_hit",
+    "sound_death"
   ],
   "s_boss": [
-    [9001, "红角魔王", 1280, 5, 1.02, 1.9, 4101, "1001|1002|1003|1004|1005", "高压终局Boss，多弹道组合攻击", "/game-assets/models/boss/boss-form-1.glb", 1.88, -90, "", "", "", "", ""]
+    [9001, "红角魔王", 2400, 6, 1.08, 2.1, 4101, "1001|1002|1003|1004|1005", "高压终局Boss，多弹道组合攻击", "/game-assets/models/boss/boss-form-1.glb", 2.08, -90, "", "", "", "", "", "bgm_boss", "boss_intro", "boss_attack_fireball", "boss_hit", "boss_death"]
   ]
 }

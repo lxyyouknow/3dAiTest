@@ -11,16 +11,19 @@
     "spawn_weight",
     "min_level",
     "skill_id",
-    "desc"
+    "desc",
+    "sound_attack",
+    "sound_hit",
+    "sound_death"
   ],
   "s_monster": [
-    [101, "蓝色小怪", "small", 8, 1, 8, 1.75, 0.58, 0.54, 1, 0, "基础小怪"],
-    [102, "绿影快怪", "fast", 34, 1, 10, 3.35, 0.5, 0.28, 3, 0, "速度很快，负责追击和贴脸"],
-    [103, "橙色强怪", "strong", 30, 2, 18, 1.65, 0.82, 0.2, 4, 4102, "血量和攻击力提升"],
-    [104, "紫色肉盾", "tank", 64, 2, 30, 1.18, 1.02, 0.14, 7, 0, "肉度高，压缩移动空间"],
-    [105, "红色精英", "elite", 96, 3, 46, 1.58, 1.15, 0.1, 9, 4101, "高血量高伤害精英怪"],
-    [106, "金甲冲锋怪", "charger", 120, 4, 58, 2.25, 1.05, 0.12, 8, 4102, "后期高速高攻冲锋怪"],
-    [107, "黑曜粉碎者", "crusher", 180, 5, 74, 1.05, 1.38, 0.08, 9, 4101, "超高肉度，负责卡位压场"],
-    [108, "幽蓝幻影", "phantom", 86, 3, 52, 3.75, 0.48, 0.14, 10, 0, "终局超高速怪，逼迫玩家跳跃躲避"]
+    [101, "蓝色小怪", "small", 6, 1, 7, 1.82, 0.58, 0.68, 1, 0, "基础小怪，前期大量出现", "monster_contact", "monster_hit_small", "monster_death_small"],
+    [102, "绿影快怪", "fast", 24, 1, 10, 3.75, 0.5, 0.34, 3, 0, "速度很快，负责追击和贴脸", "monster_contact", "monster_hit_small", "monster_death_small"],
+    [103, "橙色强怪", "strong", 36, 2, 18, 1.85, 0.82, 0.26, 4, 4102, "血量和攻击力提升", "monster_contact", "monster_hit_heavy", "monster_death_heavy"],
+    [104, "紫色肉盾", "tank", 90, 2, 32, 1.25, 1.02, 0.18, 6, 0, "肉度高，压缩移动空间", "monster_contact", "monster_hit_heavy", "monster_death_heavy"],
+    [105, "红色精英", "elite", 136, 3, 48, 1.72, 1.15, 0.14, 8, 4101, "高血量高伤害精英怪", "monster_contact", "monster_hit_heavy", "monster_death_heavy"],
+    [106, "金甲冲锋怪", "charger", 160, 3, 60, 2.72, 1.05, 0.17, 8, 4102, "后期高速高攻冲锋怪", "monster_contact", "monster_hit_heavy", "monster_death_heavy"],
+    [107, "黑曜粉碎者", "crusher", 240, 4, 78, 1.18, 1.38, 0.11, 9, 4101, "超高肉度，负责卡位压场", "monster_contact", "monster_hit_heavy", "monster_death_heavy"],
+    [108, "幽蓝幻影", "phantom", 120, 3, 56, 4.35, 0.48, 0.18, 10, 0, "终局超高速怪，逼迫玩家跳跃躲避", "monster_contact", "monster_hit_small", "monster_death_small"]
   ]
 }
